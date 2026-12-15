@@ -1,4 +1,6 @@
 import os, sqlite3
+from werkzeug.utils import secure_filename
+import uuid
 from markupsafe import Markup
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
@@ -350,25 +352,51 @@ def manage():
     return page("<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>"+
                 "".join(f"<li>{r['title']} · {r['points']} points</li>" for r in rows)+"</ul>")
 
-@app.route("/manage/new",methods=["GET","POST"])
-@role_required("admin","author")
+@app.route("/manage/new", methods=["GET", "POST"])
+@role_required("admin", "author")
 def new_challenge():
-    if request.method=="POST":
-        f=request.files.get("file"); filename=None
+    if request.method == "POST":
+        f = request.files.get("file")
+        filename = None
         if f and f.filename:
-            filename=f.filename
-            f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
-        db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
-          VALUES(1,?,?,?,?,?,?,?,1)""",
-          (request.form.get("title"),request.form.get("category"),request.form.get("description"),
-           request.form.get("points",100,type=int),generate_password_hash(request.form.get("flag","")),
-           request.form.get("hint"),filename))
-        db().commit(); return redirect("/manage")
+            safe_name = secure_filename(f.filename)
+            if not safe_name:
+                abort(400, description="Invalid filename")
+            allowed_extensions = {"txt", "pdf", "zip", "png","jpg", "jpeg", "pcap", "pcapng"}
+            ext = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+            if ext not in allowed_extensions: abort(400, description="File type not allowed")
+            f.stream.seek(0, os.SEEK_END)
+            file_size = f.stream.tell()
+            f.stream.seek(0)
+            if file_size > 10 * 1024 * 1024:
+                abort(413, description="File too large")
+            filename = f"{uuid.uuid4().hex}.{ext}"
+            upload_folder = app.config["UPLOAD_FOLDER"]
+            os.makedirs(upload_folder, exist_ok=True)
+            f.save(os.path.join(upload_folder, filename))
+        db().execute("""
+            INSERT INTO challenges(competition_id, title, category, description,
+            points, flag_hash, hint, file_name, is_published) VALUES (1, ?, ?, ?, ?, ?, ?, ?, 1)""", 
+            (
+            request.form.get("title"),
+            request.form.get("category"),
+            request.form.get("description"),
+            request.form.get("points", 100, type=int),
+            generate_password_hash(request.form.get("flag", "")),
+            request.form.get("hint"),
+            filename))
+        
+        db().commit()
+        return redirect("/manage")
     return page("""<h1>New challenge</h1><form method=post enctype=multipart/form-data>
-      <label>Title</label><input name=title><label>Category</label><input name=category>
-      <label>Description</label><textarea name=description></textarea><label>Points</label><input name=points type=number>
-      <label>Flag</label><input name=flag><label>Hint</label><textarea name=hint></textarea>
-      <label>Challenge file</label><input name=file type=file><button>Create</button></form>""")
+      <label>Title</label><input name=title>
+      <label>Category</label><input name=category>
+      <label>Description</label><textarea name=description></textarea>
+      <label>Points</label><input name=points type=number>
+      <label>Flag</label><input name=flag>
+      <label>Hint</label><textarea name=hint></textarea>
+      <label>Challenge file</label><input name=file type=file>
+      <button>Create</button></form>""")
 
 @app.route("/manage/announcement",methods=["POST"])
 @role_required("admin","author")
