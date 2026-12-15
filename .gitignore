@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local runtime data
+instance/*.sqlite
+instance/*.db
+instance/uploads/*
+!instance/uploads/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local inputs used only to reconstruct the review history; never publish them
+baseline_files/
+history_stages/

@@ -1,0 +1,60 @@
+name: Security finding / remediation
+description: Track one manually validated security finding and its fix.
+title: "[MAN-XX] "
+labels: ["security"]
+body:
+  - type: input
+    id: finding_id
+    attributes:
+      label: Finding ID
+      placeholder: MAN-01
+    validations:
+      required: true
+  - type: input
+    id: affected_route
+    attributes:
+      label: Affected route / function
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and evidence
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected versus actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact, attacker role, preconditions and affected assets
+    validations:
+      required: true
+  - type: input
+    id: stride
+    attributes:
+      label: STRIDE mapping
+    validations:
+      required: true
+  - type: input
+    id: severity
+    attributes:
+      label: Severity and rationale
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Remediation and regression test
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Before / after evidence
+    validations:
+      required: true
