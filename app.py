@@ -108,6 +108,17 @@ def role_required(*roles):
         return wrapper
     return deco
 
+def can_access_team(team_id):
+    user_id = session.get("user_id")
+    if not user_id:
+        return False
+    user = db().execute("SELECT role FROM users WHERE id=?",(user_id,)).fetchone()
+    if user and user["role"] == "admin":
+        return True
+    membership = db().execute("SELECT 1 FROM members WHERE team_id=? AND user_id=?",(team_id, user_id)).fetchone()
+    return membership is not None
+
+
 @app.before_request
 def initialize():
     setup()
@@ -255,19 +266,36 @@ def leaderboard(cid):
 @app.route("/team/<int:team_id>")
 @login_required
 def team_detail(team_id):
-    t=db().execute("SELECT * FROM teams WHERE id=?",(team_id,)).fetchone()
+    t=db().execute("SELECT * FROM teams WHERE id=?", (team_id,)).fetchone()
     if not t: abort(404)
+    if not can_access_team(team_id): abort(403)
     members=db().execute("SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?",(team_id,)).fetchall()
+    # MAN-19 will replace this legacy string-built page with a static template.
     return page("<h1>Team: "+t["name"]+"</h1><ul>"+"".join(f"<li>{m['username']} — {m['member_role']}</li>" for m in members)+"</ul><a href=/api/team/"+str(team_id)+"/activity>Activity API</a>")
 
-@app.route("/team/join",methods=["POST"])
+@app.route("/team/join", methods=["POST"])
 @login_required
 def join_team():
-    team_id=request.form.get("team_id",type=int); code=request.form.get("invite_code","")
-    t=db().execute("SELECT * FROM teams WHERE id=?",(team_id,)).fetchone()
-    if not t or t["invite_code"]!=code: flash("Invalid invite."); return redirect("/dashboard")
-    db().execute("INSERT OR IGNORE INTO members(team_id,user_id) VALUES(?,?)",(team_id,session["user_id"]))
-    db().commit(); return redirect(f"/team/{team_id}")
+    team_id = request.form.get("team_id", type=int)
+    code = request.form.get("invite_code", "").strip()
+    if not team_id or not code:
+        flash("Invalid invite.")
+        return redirect("/dashboard")
+    team = db().execute("SELECT id, invite_code FROM teams WHERE id=?", (team_id,)).fetchone()
+    if not team or team["invite_code"] != code:
+        flash("Invalid invite.")
+        return redirect("/dashboard")
+    current_membership = db().execute("SELECT team_id FROM members WHERE user_id=?", (session["user_id"],)).fetchone()
+    if current_membership:
+        if current_membership["team_id"] == team_id:
+            flash("You are already a member of this team.")
+            return redirect(f"/team/{team_id}")
+        flash("You are already a member of another team.")
+        return redirect("/dashboard")
+    db().execute("INSERT INTO members(team_id, user_id) VALUES(?, ?)",(team_id, session["user_id"]) )
+    db().commit()
+    flash("You joined the team successfully.")
+    return redirect(f"/team/{team_id}")
 
 @app.route("/profile",methods=["GET","POST"])
 @login_required
@@ -365,9 +393,17 @@ def api_challenge(cid):
 @app.route("/api/team/<int:tid>/activity")
 @login_required
 def api_team_activity(tid):
-    rows=db().execute("""SELECT submissions.id,users.username,submissions.submitted_flag,
-      submissions.is_correct,submissions.submitted_at FROM submissions JOIN users
-      ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
+    team = db().execute("SELECT id FROM teams WHERE id=?", (tid,)).fetchone()
+    if not team:
+        abort(404)
+    if not can_access_team(tid):
+        abort(403)
+    rows = db().execute("""
+        SELECT users.username , submissions.is_correct , submissions.submitted_at
+        FROM submissions
+        JOIN users ON users.id = submissions.user_id
+        WHERE submissions.team_id = ?
+        ORDER BY submissions.id DESC """, (tid,)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 if __name__=="__main__":
