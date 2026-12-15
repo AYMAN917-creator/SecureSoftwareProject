@@ -213,19 +213,34 @@ def dashboard():
 @app.route("/competition/<int:cid>")
 @login_required
 def competition(cid):
-    comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
-    if not comp: abort(404)
-    rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
-    body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
-    for c in rows:
-        body+=f"<div class=card><h3>{c['title']}</h3><p>{c['category']} · {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>"
-    return page(body)
+    comp = db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
+    if not comp:
+        abort(404)
+    rows = db().execute("""
+        SELECT id, title, category, description, points
+        FROM challenges
+        WHERE competition_id=? AND is_published=1
+    """, (cid,)).fetchall()
+    return page("""
+        <h1>{{ comp.name }}</h1>
+        <p>{{ comp.description }}</p>
+        {% for c in rows %}
+        <div class=card>
+            <h3>{{ c.title }}</h3>
+            <p>{{ c.category }} · {{ c.points }} points</p>
+            <p>{{ c.description }}</p>
+            <a href="/challenge/{{ c.id }}">Open challenge</a>
+        </div>
+        {% endfor %}
+    """, comp=comp, rows=rows)
 
 @app.route("/challenge/<int:challenge_id>")
 @login_required
 def challenge(challenge_id):
     c = db().execute("""
-        SELECT * FROM challenges WHERE id=? """, (challenge_id,)).fetchone()
+        SELECT id, title, category, points, description, hint, file_name
+        FROM challenges
+        WHERE id=? AND is_published=1 """, (challenge_id,)).fetchone()
     if not c:
         abort(404)
     return page("""
@@ -251,17 +266,40 @@ def challenge(challenge_id):
 @login_required
 def submit(challenge_id):
     conn = db()
-    c = conn.execute("SELECT * FROM challenges WHERE id=?", (challenge_id,)).fetchone()
-    if not c: abort(404)
-    team = conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1", (session["user_id"],)).fetchone()
+    c = conn.execute("""
+        SELECT id, flag_hash, points, is_published
+        FROM challenges
+        WHERE id=?
+    """, (challenge_id,)).fetchone()
+    if not c or not c["is_published"]:
+        abort(404)
+    team = conn.execute("""
+        SELECT t.*
+        FROM teams t
+        JOIN members m ON m.team_id=t.id
+        WHERE m.user_id=?
+        LIMIT 1
+    """, (session["user_id"],)).fetchone()
     if not team:
         flash("Join a team first.")
         return redirect(f"/challenge/{challenge_id}")
     flag = request.form.get("flag", "").strip()
     correct = check_password_hash(c["flag_hash"], flag)
-    conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)", (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
+    conn.execute("""
+        INSERT INTO submissions(
+            user_id, team_id, challenge_id,
+            submitted_flag, is_correct )
+            VALUES(?, ?, ?, ?, ?)""", (
+        session["user_id"],
+        team["id"],
+        challenge_id,
+        flag[:250],
+        int(correct)
+    ))
     if correct:
-        conn.execute("INSERT OR IGNORE INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)", (team["id"],challenge_id,c["points"]))
+        conn.execute("""
+            INSERT OR IGNORE INTO solves(team_id, challenge_id, points_awarded)VALUES(?, ?, ?)""" , 
+            (team["id"], challenge_id, c["points"]))
         if conn.execute("SELECT changes()").fetchone()[0] == 1:
             flash("Correct flag! Points added.")
         else:
@@ -364,7 +402,7 @@ def search():
     search_term = f"%{escaped_q}%"
     rows=db().execute(
         "SELECT id,title,category,points FROM challenges "
-        "WHERE (title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\')",
+        "WHERE is_published=1 AND (title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\')",
         (search_term, search_term)
     ).fetchall()
     return page("""
@@ -446,8 +484,12 @@ def api_me():
 @app.route("/api/challenge/<int:cid>")
 @login_required
 def api_challenge(cid):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(cid,)).fetchone()
-    if not c: abort(404)
+    c = db().execute("""
+        SELECT id, title, category, description, points
+        FROM challenges
+        WHERE id=? AND is_published=1 """, (cid,)).fetchone()
+    if not c:
+        abort(404)
     return jsonify(dict(c))
 
 @app.route("/api/team/<int:tid>/activity")
