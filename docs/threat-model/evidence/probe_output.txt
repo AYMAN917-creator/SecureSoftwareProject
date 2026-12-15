@@ -1,0 +1,31 @@
+default SECRET_KEY in use: cyberrange-dev-secret-change-me | MAX_CONTENT_LENGTH: None
+SESSION_COOKIE_SECURE False
+SESSION_COOKIE_HTTPONLY True
+SESSION_COOKIE_SAMESITE None
+1 profile POST role=admin -> 302 role now: player
+2 traversal /challenge-file/../../app.py -> 403
+2 traversal /challenge-file/..%2f..%2fapp.py -> 403
+2 traversal /challenge-file/%2e%2e/%2e%2e/app.py -> 403
+2 traversal /challenge-file//etc/passwd -> 308
+2 traversal /challenge-file/nonexistent.txt -> 404
+3 .html -> 400 | .php -> 400 | no-ext -> 400 | ../../evil.txt -> 302 | png w/ html content -> 302
+  11MB .txt -> 413 | files stored: ['e5d7d5e29f38475e9c42dde00c8e147c.txt', 'd116fd45452943c1a9d0e8b1c61a5fa6.png']
+  download -> 200 attachment; filename=e5d7d5e29f38475e9c42dde00c8e147c.txt text/plain; charset=utf-8 X-Content-Type-Options: None
+4 cross-origin POST /profile no token -> 302
+5 Set-Cookie: session=eyJyb2xlIjoicGxheWVyIiwidXNlcl9pZCI6M30.ax8CeQ.H6GqjX--R9plUIjVhq226TItvh0; HttpOnly; Path=/
+6 omar /api/team/1/activity 403 /api/team/9999 404 | /team/1 403 /team/9999 404
+7 new user joins team1 w/ known code -> 302 /team/1 | activity: 200 | /team/1 shows invite code? False
+8 login avg s: existing=0.0854 missing=0.0023
+9 concurrent 8x submit -> codes [302, 302, 302, 302, 302, 302, 302, 302] solves rows: (1, 150) submissions: 8
+10 blank-flag challenge id 7 solve by omar team: [(2, -500)]
+11 replay cookie after logout -> /api/me 200
+12 forged admin cookie -> /manage 200 /api/me {'email': 'admin@cyberrange.local', 'id': 1, 'role': 'admin', 'username': 'admin'}
+13 /manage literal braces: True | evaluated 49: False | raw <b>: False
+  profile email {{7*7}}@a.com stored literal: True
+  search attr-break escaped: True | raw quote break: False
+14 search q='%' results: 0 q='_': 0 q='' : 6 len>100: 400
+15 register duplicate msg: True
+16 20MB flag POST -> 302
+17 admin /api/team/2/activity 200 | maya /manage 403 | omar /manage/announcement 403
+18 anon: {'/dashboard': 302, '/api/me': 302, '/api/challenge/1': 302, '/api/team/1/activity': 302, '/challenge-file/x': 302, '/manage': 302, '/search': 302}
+19 headers on /dashboard: {}

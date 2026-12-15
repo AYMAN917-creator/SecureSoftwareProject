@@ -1,0 +1,47 @@
+%% CyberRange CTF Platform - Level 1 Data Flow Diagram (Mermaid)
+%% External entities = [[ ]], Processes = ( ), Data stores = [( )], Trust boundaries = subgraphs
+flowchart LR
+
+  subgraph CLIENT["🔴 Client / Browser Trust Boundary (user-controlled)"]
+    PLAYER[["Participant Browser<br/>role: player"]]
+    STAFF[["Staff Browser<br/>role: author / admin"]]
+    COOKIE[("Session Cookie<br/>signed, weak default key")]
+  end
+
+  subgraph APP["CyberRange Flask Web App (single OS process, debug=True)"]
+    P1(("P1 Auth & Session<br/>register·login·logout·profile"))
+    P2(("P2 Challenges & Scoring<br/>challenge·submit·solve·team·search"))
+    P3(("P3 Content Management<br/>manage·upload·announcement"))
+    P4(("P4 JSON API<br/>/api/me·challenge·activity"))
+  end
+
+  subgraph DATA["🔴 Server-side Data Store Boundary"]
+    DB[("SQLite Database<br/>users·teams·challenges·submissions·solves·announcements")]
+    FS[("Uploads Folder<br/>instance/uploads")]
+  end
+
+  %% client <-> app  (cross Client Trust Boundary)
+  PLAYER -- "HTTP request + session cookie" --> P1
+  PLAYER -- "HTTP request" --> P2
+  P1 -- "HTML response (Jinja-autoescaped)" --> PLAYER
+  P2 -- "HTML response" --> PLAYER
+  STAFF -- "HTTP (manage / upload)" --> P3
+  STAFF -- "HTTP" --> P2
+  P3 -- "HTML response" --> STAFF
+  P1 -- "Set-Cookie (session)" --> COOKIE
+  COOKIE -- "Cookie header (identity)" --> P1
+
+  %% app <-> data  (cross Server Data Store Boundary)
+  P1 -- "user lookup / email UPDATE (parameterised)" --> DB
+  P2 -- "SQL query / write (parameterised; unique solve)" --> DB
+  P4 -- "SELECT (api/*, authz-checked, column allow-list)" --> DB
+  DB -- "result set" --> P2
+  P3 -- "save file (uuid name, allow-list, 10 MiB)" --> FS
+  FS -- "read file (realpath + containment)" --> P3
+
+  classDef ext fill:#e8eef7,stroke:#334155,stroke-width:2px,color:#0f172a;
+  classDef proc fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#0f172a;
+  classDef ds fill:#fef9c3,stroke:#a16207,stroke-width:2px,color:#0f172a;
+  class PLAYER,STAFF ext;
+  class P1,P2,P3,P4 proc;
+  class COOKIE,DB,FS ds;

@@ -1,0 +1,857 @@
+[
+  {
+    "threat_id": "S2",
+    "category": "S",
+    "title": "Spoofing the CyberRange Flask Web App Process",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S3",
+    "category": "S",
+    "title": "Spoofing the Participant Browser (Player) External Entity",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T1",
+    "category": "T",
+    "title": "Potential Lack of Input Validation for CyberRange Flask Web App",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.1",
+    "category": "T",
+    "title": "Cross Site Scripting",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "R6",
+    "category": "R",
+    "title": "Potential Data Repudiation by CyberRange Flask Web App",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "I6",
+    "category": "I",
+    "title": "Data Flow Sniffing",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D3",
+    "category": "D",
+    "title": "Potential Process Crash or Stop for CyberRange Flask Web App",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow HTTP Request (Player) Is Potentially Interrupted",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E5",
+    "category": "E",
+    "title": "Elevation Using Impersonation",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E6",
+    "category": "E",
+    "title": "CyberRange Flask Web App May be Subject to Elevation of Privilege Using Remote Code Execution",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E7",
+    "category": "E",
+    "title": "Elevation by Changing the Execution Flow in CyberRange Flask Web App",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "8404dcf5-bdd8-4902-abc2-3b6c967b0261",
+    "category": "E",
+    "title": "Cross Site Request Forgery",
+    "interaction": "Participant Browser (Player) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Player)",
+    "source": "Participant Browser (Player)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S8",
+    "category": "S",
+    "title": "Spoofing of the Participant Browser (Player) External Destination Entity",
+    "interaction": "CyberRange Flask Web App -> Participant Browser (Player)",
+    "flow": "HTTP Response (Player)",
+    "source": "CyberRange Flask Web App",
+    "target": "Participant Browser (Player)"
+  },
+  {
+    "threat_id": "R7",
+    "category": "R",
+    "title": "External Entity Participant Browser (Player) Potentially Denies Receiving Data",
+    "interaction": "CyberRange Flask Web App -> Participant Browser (Player)",
+    "flow": "HTTP Response (Player)",
+    "source": "CyberRange Flask Web App",
+    "target": "Participant Browser (Player)"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow HTTP Response (Player) Is Potentially Interrupted",
+    "interaction": "CyberRange Flask Web App -> Participant Browser (Player)",
+    "flow": "HTTP Response (Player)",
+    "source": "CyberRange Flask Web App",
+    "target": "Participant Browser (Player)"
+  },
+  {
+    "threat_id": "S2",
+    "category": "S",
+    "title": "Spoofing the CyberRange Flask Web App Process",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S3",
+    "category": "S",
+    "title": "Spoofing the Staff Browser (Author / Admin) External Entity",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T1",
+    "category": "T",
+    "title": "Potential Lack of Input Validation for CyberRange Flask Web App",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.1",
+    "category": "T",
+    "title": "Cross Site Scripting",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "R6",
+    "category": "R",
+    "title": "Potential Data Repudiation by CyberRange Flask Web App",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "I6",
+    "category": "I",
+    "title": "Data Flow Sniffing",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D3",
+    "category": "D",
+    "title": "Potential Process Crash or Stop for CyberRange Flask Web App",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow HTTP Request (Staff mgmt) Is Potentially Interrupted",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E5",
+    "category": "E",
+    "title": "Elevation Using Impersonation",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E6",
+    "category": "E",
+    "title": "CyberRange Flask Web App May be Subject to Elevation of Privilege Using Remote Code Execution",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E7",
+    "category": "E",
+    "title": "Elevation by Changing the Execution Flow in CyberRange Flask Web App",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "8404dcf5-bdd8-4902-abc2-3b6c967b0261",
+    "category": "E",
+    "title": "Cross Site Request Forgery",
+    "interaction": "Staff Browser (Author / Admin) -> CyberRange Flask Web App",
+    "flow": "HTTP Request (Staff mgmt)",
+    "source": "Staff Browser (Author / Admin)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S8",
+    "category": "S",
+    "title": "Spoofing of the Staff Browser (Author / Admin) External Destination Entity",
+    "interaction": "CyberRange Flask Web App -> Staff Browser (Author / Admin)",
+    "flow": "HTTP Response (Staff mgmt)",
+    "source": "CyberRange Flask Web App",
+    "target": "Staff Browser (Author / Admin)"
+  },
+  {
+    "threat_id": "R7",
+    "category": "R",
+    "title": "External Entity Staff Browser (Author / Admin) Potentially Denies Receiving Data",
+    "interaction": "CyberRange Flask Web App -> Staff Browser (Author / Admin)",
+    "flow": "HTTP Response (Staff mgmt)",
+    "source": "CyberRange Flask Web App",
+    "target": "Staff Browser (Author / Admin)"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow HTTP Response (Staff mgmt) Is Potentially Interrupted",
+    "interaction": "CyberRange Flask Web App -> Staff Browser (Author / Admin)",
+    "flow": "HTTP Response (Staff mgmt)",
+    "source": "CyberRange Flask Web App",
+    "target": "Staff Browser (Author / Admin)"
+  },
+  {
+    "threat_id": "S7.1",
+    "category": "S",
+    "title": "Spoofing of Destination Data Store SQLite DB (cyberrange.sqlite)",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "T5",
+    "category": "T",
+    "title": "Risks from Logging",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "T7",
+    "category": "T",
+    "title": "Potential SQL Injection Vulnerability for SQLite DB (cyberrange.sqlite)",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "T18",
+    "category": "T",
+    "title": "The SQLite DB (cyberrange.sqlite) Data Store Could Be Corrupted",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "R1",
+    "category": "R",
+    "title": "Lower Trusted Subject Updates Logs",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "R2",
+    "category": "R",
+    "title": "Data Logs from an Unknown Source",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "R3",
+    "category": "R",
+    "title": "Insufficient Auditing",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "R4",
+    "category": "R",
+    "title": "Potential Weak Protections for Audit Data",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "R8",
+    "category": "R",
+    "title": "Data Store Denies SQLite DB (cyberrange.sqlite) Potentially Writing Data",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "I2",
+    "category": "I",
+    "title": "Authorization Bypass",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "I6",
+    "category": "I",
+    "title": "Data Flow Sniffing",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "I24",
+    "category": "I",
+    "title": "Weak Credential Storage",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "D2",
+    "category": "D",
+    "title": "Potential Excessive Resource Consumption for CyberRange Flask Web App or SQLite DB (cyberrange.sqlite)",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow SQL Query / Write Is Potentially Interrupted",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "CyberRange Flask Web App -> SQLite DB (cyberrange.sqlite)",
+    "flow": "SQL Query / Write",
+    "source": "CyberRange Flask Web App",
+    "target": "SQLite DB (cyberrange.sqlite)"
+  },
+  {
+    "threat_id": "S2",
+    "category": "S",
+    "title": "Spoofing the CyberRange Flask Web App Process",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S7",
+    "category": "S",
+    "title": "Spoofing of Source Data Store SQLite DB (cyberrange.sqlite)",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T5",
+    "category": "T",
+    "title": "Risks from Logging",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.1",
+    "category": "T",
+    "title": "Cross Site Scripting",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.2",
+    "category": "T",
+    "title": "Persistent Cross Site Scripting",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "R6",
+    "category": "R",
+    "title": "Potential Data Repudiation by CyberRange Flask Web App",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "I23",
+    "category": "I",
+    "title": "Weak Access Control for a Resource",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D3",
+    "category": "D",
+    "title": "Potential Process Crash or Stop for CyberRange Flask Web App",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow SQL Result Set Is Potentially Interrupted",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E6",
+    "category": "E",
+    "title": "CyberRange Flask Web App May be Subject to Elevation of Privilege Using Remote Code Execution",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E7",
+    "category": "E",
+    "title": "Elevation by Changing the Execution Flow in CyberRange Flask Web App",
+    "interaction": "SQLite DB (cyberrange.sqlite) -> CyberRange Flask Web App",
+    "flow": "SQL Result Set",
+    "source": "SQLite DB (cyberrange.sqlite)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S7.1",
+    "category": "S",
+    "title": "Spoofing of Destination Data Store Uploads Folder (instance/uploads)",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "T18",
+    "category": "T",
+    "title": "The Uploads Folder (instance/uploads) Data Store Could Be Corrupted",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "R8",
+    "category": "R",
+    "title": "Data Store Denies Uploads Folder (instance/uploads) Potentially Writing Data",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "I2",
+    "category": "I",
+    "title": "Authorization Bypass",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "I6",
+    "category": "I",
+    "title": "Data Flow Sniffing",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "D2",
+    "category": "D",
+    "title": "Potential Excessive Resource Consumption for CyberRange Flask Web App or Uploads Folder (instance/uploads)",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow Save / Serve Challenge File Is Potentially Interrupted",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "CyberRange Flask Web App -> Uploads Folder (instance/uploads)",
+    "flow": "Save / Serve Challenge File",
+    "source": "CyberRange Flask Web App",
+    "target": "Uploads Folder (instance/uploads)"
+  },
+  {
+    "threat_id": "S2",
+    "category": "S",
+    "title": "Spoofing the CyberRange Flask Web App Process",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S7",
+    "category": "S",
+    "title": "Spoofing of Source Data Store Uploads Folder (instance/uploads)",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.1",
+    "category": "T",
+    "title": "Cross Site Scripting",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.2",
+    "category": "T",
+    "title": "Persistent Cross Site Scripting",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "R6",
+    "category": "R",
+    "title": "Potential Data Repudiation by CyberRange Flask Web App",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "I23",
+    "category": "I",
+    "title": "Weak Access Control for a Resource",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D3",
+    "category": "D",
+    "title": "Potential Process Crash or Stop for CyberRange Flask Web App",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow Read Challenge File Is Potentially Interrupted",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E6",
+    "category": "E",
+    "title": "CyberRange Flask Web App May be Subject to Elevation of Privilege Using Remote Code Execution",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E7",
+    "category": "E",
+    "title": "Elevation by Changing the Execution Flow in CyberRange Flask Web App",
+    "interaction": "Uploads Folder (instance/uploads) -> CyberRange Flask Web App",
+    "flow": "Read Challenge File",
+    "source": "Uploads Folder (instance/uploads)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S7.1",
+    "category": "S",
+    "title": "Spoofing of Destination Data Store Session Cookie (signed, client-side)",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "T18",
+    "category": "T",
+    "title": "The Session Cookie (signed, client-side) Data Store Could Be Corrupted",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "R8",
+    "category": "R",
+    "title": "Data Store Denies Session Cookie (signed, client-side) Potentially Writing Data",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "I2",
+    "category": "I",
+    "title": "Authorization Bypass",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "I6",
+    "category": "I",
+    "title": "Data Flow Sniffing",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "D2",
+    "category": "D",
+    "title": "Potential Excessive Resource Consumption for CyberRange Flask Web App or Session Cookie (signed, client-side)",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow Set Session Cookie Is Potentially Interrupted",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "CyberRange Flask Web App -> Session Cookie (signed, client-side)",
+    "flow": "Set Session Cookie",
+    "source": "CyberRange Flask Web App",
+    "target": "Session Cookie (signed, client-side)"
+  },
+  {
+    "threat_id": "S2",
+    "category": "S",
+    "title": "Spoofing the CyberRange Flask Web App Process",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "S7",
+    "category": "S",
+    "title": "Spoofing of Source Data Store Session Cookie (signed, client-side)",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.1",
+    "category": "T",
+    "title": "Cross Site Scripting",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "T13.2",
+    "category": "T",
+    "title": "Persistent Cross Site Scripting",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "R6",
+    "category": "R",
+    "title": "Potential Data Repudiation by CyberRange Flask Web App",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "I23",
+    "category": "I",
+    "title": "Weak Access Control for a Resource",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D3",
+    "category": "D",
+    "title": "Potential Process Crash or Stop for CyberRange Flask Web App",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D4",
+    "category": "D",
+    "title": "Data Flow Read Session Cookie Is Potentially Interrupted",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "D5",
+    "category": "D",
+    "title": "Data Store Inaccessible",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E6",
+    "category": "E",
+    "title": "CyberRange Flask Web App May be Subject to Elevation of Privilege Using Remote Code Execution",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  },
+  {
+    "threat_id": "E7",
+    "category": "E",
+    "title": "Elevation by Changing the Execution Flow in CyberRange Flask Web App",
+    "interaction": "Session Cookie (signed, client-side) -> CyberRange Flask Web App",
+    "flow": "Read Session Cookie",
+    "source": "Session Cookie (signed, client-side)",
+    "target": "CyberRange Flask Web App"
+  }
+]

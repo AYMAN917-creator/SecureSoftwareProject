@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python
+rootdir: /home/claude
+plugins: platformdirs-4.13.0
+collecting ... collected 33 items
+
+test_security.py::test_login_sql_injection_does_not_bypass_auth[admin' --] PASSED [  3%]
+test_security.py::test_login_sql_injection_does_not_bypass_auth[admin' OR '1'='1] PASSED [  6%]
+test_security.py::test_login_sql_injection_does_not_bypass_auth[' OR 1=1 --] PASSED [  9%]
+test_security.py::test_login_sql_injection_does_not_bypass_auth[' OR '1'='1' OR username='admin] PASSED [ 12%]
+test_security.py::test_login_sql_injection_does_not_bypass_auth[nonexistent' UNION SELECT 1,2,3,4,5 --] PASSED [ 15%]
+test_security.py::test_login_legit_credentials_still_work PASSED         [ 18%]
+test_security.py::test_register_rejects_invalid_input[ab-a@b.com-longenough1] PASSED [ 21%]
+test_security.py::test_register_rejects_invalid_input[validuser1-not-an-email-longenough1] PASSED [ 24%]
+test_security.py::test_register_rejects_invalid_input[validuser2-a@b.com-short] PASSED [ 27%]
+test_security.py::test_register_rejects_invalid_input[robert'); DROP TABLE users;---a@b.com-longenough1] PASSED [ 30%]
+test_security.py::test_register_rejects_invalid_input[<script>alert(1)</script>-a@b.com-longenough1] PASSED [ 33%]
+test_security.py::test_register_accepts_valid_input PASSED               [ 36%]
+test_security.py::test_search_sql_injection_does_not_error_or_leak[' OR '1'='1] PASSED [ 39%]
+test_security.py::test_search_sql_injection_does_not_error_or_leak[x' UNION SELECT 1,2,3,4 --] PASSED [ 42%]
+test_security.py::test_search_sql_injection_does_not_error_or_leak['; DROP TABLE challenges; --] PASSED [ 45%]
+test_security.py::test_search_reflected_query_is_not_evaluated_as_template PASSED [ 48%]
+test_security.py::test_search_reflected_query_escapes_script_tags PASSED [ 51%]
+test_security.py::test_dashboard_does_not_execute_template_syntax_in_announcements PASSED [ 54%]
+test_security.py::test_dashboard_escapes_script_tags_in_announcements PASSED [ 57%]
+test_security.py::test_challenge_page_does_not_execute_template_syntax_in_stored_fields PASSED [ 60%]
+test_security.py::test_challenge_page_escapes_script_tags_in_stored_fields PASSED [ 63%]
+test_security.py::test_search_results_do_not_execute_stored_challenge_titles PASSED [ 66%]
+test_security.py::test_competition_page_does_not_execute_stored_challenge_titles PASSED [ 69%]
+test_security.py::test_api_challenge_does_not_expose_sensitive_challenge_fields PASSED [ 72%]
+test_security.py::test_api_challenge_hides_unpublished_challenge PASSED  [ 75%]
+test_security.py::test_api_team_activity_allows_member_but_does_not_return_submitted_flag PASSED [ 78%]
+test_security.py::test_api_team_activity_denies_non_member PASSED        [ 81%]
+test_security.py::test_api_team_activity_returns_404_for_missing_team PASSED [ 84%]
+test_security.py::test_submit_does_not_award_points_twice_for_same_team_and_challenge PASSED [ 87%]
+test_security.py::test_submit_incorrect_flag_does_not_create_solve_or_award_points PASSED [ 90%]
+test_security.py::test_submit_rejects_unpublished_challenge PASSED       [ 93%]
+test_security.py::test_challenge_page_allows_published_challenge PASSED  [ 96%]
+test_security.py::test_challenge_page_hides_unpublished_challenge PASSED [100%]
+
+============================= 33 passed in 23.97s ==============================

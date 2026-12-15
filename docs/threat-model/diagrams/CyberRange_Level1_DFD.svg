@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#334155"/>
+    </marker>
+    <style>
+      .ext   { fill:#e8eef7; stroke:#334155; stroke-width:2; }
+      .proc  { fill:#dcfce7; stroke:#166534; stroke-width:2; }
+      .appbox{ fill:#f8fafc; stroke:#166534; stroke-width:2; stroke-dasharray:none; rx:14; }
+      .ds    { fill:#fef9c3; stroke:#a16207; stroke-width:2; }
+      .tb    { fill:none; stroke:#dc2626; stroke-width:2; stroke-dasharray:8 5; rx:12; }
+      .lbl   { font-size:13px; fill:#0f172a; }
+      .lblb  { font-size:14px; font-weight:bold; fill:#0f172a; }
+      .tbl   { font-size:13px; font-weight:bold; fill:#dc2626; }
+      .flow  { stroke:#334155; stroke-width:1.6; fill:none; marker-end:url(#arrow); }
+      .flbl  { font-size:11px; fill:#475569; }
+      .note  { font-size:11px; fill:#64748b; }
+      .title { font-size:20px; font-weight:bold; fill:#0f172a; }
+      .sub   { font-size:12px; fill:#64748b; }
+    </style>
+  </defs>
+
+  <text x="24" y="34" class="title">CyberRange CTF Platform — Level 1 Data Flow Diagram</text>
+  <text x="24" y="54" class="sub">Monolithic Flask app (app.py) · SQLite · server-rendered Jinja templates · signed session cookie · HTTP on 127.0.0.1:5000 (no TLS)</text>
+
+  <!-- ===== Trust boundary: client ===== -->
+  <rect class="tb" x="30" y="78" width="300" height="600"/>
+  <text x="42" y="98" class="tbl">Client / Browser Trust Boundary (user-controlled)</text>
+
+  <!-- external entities -->
+  <rect class="ext" x="70" y="120" width="210" height="64" rx="4"/>
+  <text x="175" y="147" text-anchor="middle" class="lblb">Participant Browser</text>
+  <text x="175" y="166" text-anchor="middle" class="lbl">role: player</text>
+
+  <rect class="ext" x="70" y="560" width="210" height="64" rx="4"/>
+  <text x="175" y="587" text-anchor="middle" class="lblb">Staff Browser</text>
+  <text x="175" y="606" text-anchor="middle" class="lbl">role: author / admin</text>
+
+  <!-- session cookie data store (client side) -->
+  <rect class="ds" x="78" y="330" width="196" height="54"/>
+  <line x1="78" y1="336" x2="274" y2="336" stroke="#a16207"/>
+  <line x1="78" y1="378" x2="274" y2="378" stroke="#a16207"/>
+  <text x="176" y="352" text-anchor="middle" class="lblb">Session Cookie</text>
+  <text x="176" y="370" text-anchor="middle" class="lbl">signed (Flask), weak default key</text>
+
+  <!-- ===== Flask web app (one OS process, 4 handler groups) ===== -->
+  <rect class="appbox" x="420" y="110" width="360" height="560" rx="14"/>
+  <text x="600" y="134" text-anchor="middle" class="lblb">CyberRange Flask Web App</text>
+  <text x="600" y="152" text-anchor="middle" class="note">single OS process · render_template_string · debug=True</text>
+
+  <!-- 4 sub-process circles -->
+  <ellipse class="proc" cx="520" cy="230" rx="78" ry="52"/>
+  <text x="520" y="224" text-anchor="middle" class="lblb">P1 Auth &amp;</text>
+  <text x="520" y="242" text-anchor="middle" class="lblb">Session</text>
+  <text x="520" y="262" text-anchor="middle" class="note">register·login·logout·profile</text>
+
+  <ellipse class="proc" cx="680" cy="340" rx="86" ry="54"/>
+  <text x="680" y="332" text-anchor="middle" class="lblb">P2 Challenges</text>
+  <text x="680" y="350" text-anchor="middle" class="lblb">&amp; Scoring</text>
+  <text x="680" y="370" text-anchor="middle" class="note">challenge·submit·solve·team·search</text>
+
+  <ellipse class="proc" cx="520" cy="470" rx="80" ry="52"/>
+  <text x="520" y="464" text-anchor="middle" class="lblb">P3 Content</text>
+  <text x="520" y="482" text-anchor="middle" class="lblb">Management</text>
+  <text x="520" y="502" text-anchor="middle" class="note">manage·upload·announcement</text>
+
+  <ellipse class="proc" cx="690" cy="560" rx="76" ry="50"/>
+  <text x="690" y="556" text-anchor="middle" class="lblb">P4 JSON API</text>
+  <text x="690" y="576" text-anchor="middle" class="note">/api/me·challenge·activity</text>
+
+  <!-- ===== Trust boundary: server data ===== -->
+  <rect class="tb" x="880" y="150" width="290" height="470"/>
+  <text x="892" y="170" class="tbl">Server-side Data Store Boundary</text>
+
+  <rect class="ds" x="920" y="200" width="212" height="70"/>
+  <line x1="920" y1="208" x2="1132" y2="208" stroke="#a16207"/>
+  <line x1="920" y1="262" x2="1132" y2="262" stroke="#a16207"/>
+  <text x="1026" y="228" text-anchor="middle" class="lblb">SQLite Database</text>
+  <text x="1026" y="246" text-anchor="middle" class="lbl">users·teams·challenges·</text>
+  <text x="1026" y="262" text-anchor="middle" class="lbl">submissions·solves·announcements</text>
+
+  <rect class="ds" x="920" y="470" width="212" height="70"/>
+  <line x1="920" y1="478" x2="1132" y2="478" stroke="#a16207"/>
+  <line x1="920" y1="532" x2="1132" y2="532" stroke="#a16207"/>
+  <text x="1026" y="498" text-anchor="middle" class="lblb">Uploads Folder</text>
+  <text x="1026" y="516" text-anchor="middle" class="lbl">instance/uploads</text>
+  <text x="1026" y="532" text-anchor="middle" class="lbl">challenge files</text>
+
+  <!-- ===== Flows: client <-> app ===== -->
+  <!-- player request -->
+  <path class="flow" d="M280,150 C360,170 380,205 442,222"/>
+  <text x="300" y="176" class="flbl">HTTP request + session cookie</text>
+  <!-- app -> player response -->
+  <path class="flow" d="M452,206 C380,150 360,140 282,140" />
+  <text x="300" y="126" class="flbl">HTML response (autoescaped)</text>
+  <!-- staff request to P3 -->
+  <path class="flow" d="M280,580 C360,560 380,520 448,492"/>
+  <text x="300" y="560" class="flbl">HTTP (manage / upload)</text>
+  <!-- app -> staff response -->
+  <path class="flow" d="M452,508 C380,585 360,600 282,600"/>
+  <text x="300" y="624" class="flbl">HTML response</text>
+  <!-- cookie set/read -->
+  <path class="flow" d="M276,348 C360,320 380,280 446,250"/>
+  <text x="286" y="316" class="flbl">set / read session</text>
+
+  <!-- ===== Flows: app <-> data ===== -->
+  <!-- P2 -> DB -->
+  <path class="flow" d="M760,320 C840,285 860,255 918,238"/>
+  <text x="772" y="290" class="flbl">SQL (parameterised)</text>
+  <!-- DB -> P2 -->
+  <path class="flow" d="M918,255 C850,320 820,345 766,348"/>
+  <text x="820" y="340" class="flbl">result set</text>
+  <!-- P1 -> DB (auth) -->
+  <path class="flow" d="M590,215 C760,205 820,215 918,222"/>
+  <text x="640" y="205" class="flbl">lookup / email update</text>
+  <!-- P3 -> uploads -->
+  <path class="flow" d="M598,478 C760,495 840,500 918,505"/>
+  <text x="630" y="470" class="flbl">save (uuid) / serve file</text>
+  <!-- uploads -> P4/app (read, path traversal) -->
+  <path class="flow" d="M918,520 C830,555 780,558 766,560"/>
+  <text x="800" y="556" class="flbl">read file</text>
+  <!-- P4 -> DB -->
+  <path class="flow" d="M760,545 C840,420 870,320 920,258"/>
+  <text x="790" y="430" class="flbl">JSON reads (authz-checked)</text>
+
+  <!-- legend -->
+  <g transform="translate(24,700)">
+    <rect class="ext" x="0" y="0" width="26" height="16" rx="3"/><text x="32" y="13" class="note">External entity</text>
+    <ellipse class="proc" cx="150" cy="8" rx="16" ry="10"/><text x="172" y="13" class="note">Process</text>
+    <rect class="ds" x="250" y="0" width="26" height="16"/><text x="282" y="13" class="note">Data store</text>
+    <line x1="400" y1="8" x2="430" y2="8" class="tb"/><text x="436" y="13" class="note">Trust boundary</text>
+    <line x1="560" y1="8" x2="590" y2="8" class="flow"/><text x="596" y="13" class="note">Data flow</text>
+  </g>
+  <text x="24" y="744" class="note">Consistency note: the Microsoft Threat Modeling Tool model (CyberRange.tm7) consolidates P1–P4 into one "CyberRange Flask Web App" process — they share one OS</text>
+  <text x="24" y="760" class="note">process, codebase and session. External entities, data stores, trust boundaries and data-flow boundary crossings are identical, so the DFD and the .tm7 model agree.</text>
+</svg>

@@ -1,0 +1,1065 @@
+{
+  "schema": "cyberrange.threatmodel.context/2.0",
+  "produced_by": "Member 1 - Threat Modeling & Security Architecture",
+  "revision": "2.0 (2026-12-13): re-baselined to the remediated app.py (582 lines) and test_security.py (23 functions / 33 cases, all passing; Flask 3.1.3 / Werkzeug 3.1.9). Baseline MAN-01..19 re-statused (8 mitigated+test, 3 mitigated without test, 2 partial, 6 open); 9 new threats MAN-20..28; false-positive rules rewritten (v1.1 true-positive rules for SQLi/SSTI/IDOR/traversal/upload are now false positives on this code). TMT artefacts (.tm7, report, PDF) are baseline and not regenerated.",
+  "source_file": "app/CyberRange_Vulnerable_Starter_Project/app.py (remediated revision, 582 lines)",
+  "test_file": "test_security.py (see 09_Test_Traceability.md)",
+  "app": {
+    "framework": "Flask 3.1.x / Werkzeug 3.1.x",
+    "rendering": "render_template_string via page(body, **kwargs); all callers pass literals; autoescape on",
+    "datastore": "SQLite (instance/cyberrange.sqlite), parameterised queries only",
+    "auth": "signed session cookie; Werkzeug hashing; session.clear() on login",
+    "transport": "HTTP, 127.0.0.1:5000, debug=True under __main__ (L582)",
+    "monolith": true,
+    "line_count": 582
+  },
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "name": "Client / Browser boundary",
+      "between": [
+        "browser",
+        "cookie",
+        "flask_app"
+      ],
+      "attacker_controls": [
+        "form fields",
+        "query string",
+        "URL path segments",
+        "headers",
+        "session cookie"
+      ]
+    },
+    {
+      "id": "TB2",
+      "name": "Server-side data-store boundary",
+      "between": [
+        "flask_app",
+        "sqlite_db",
+        "uploads_dir"
+      ]
+    }
+  ],
+  "roles": {
+    "player": "default on registration; published content, submit flags, join team, edit own email",
+    "author": "player + /manage*, upload, announcements",
+    "admin": "author + access to every team (can_access_team L148)",
+    "team_captain": "unenforced",
+    "team_member": "grants read access to team page and activity API",
+    "notes": [
+      "admin == author for all management routes (AUTHZ-2)",
+      "role is NOT client-writable (L417-423)",
+      "role_required re-reads role from DB (L137); session['role'] is never enforced"
+    ]
+  },
+  "assets": {
+    "AS1": "password hashes (users.password_hash)",
+    "AS2": "SECRET_KEY (weak hard-coded default)",
+    "AS3": "session cookies",
+    "AS4": "flag hashes (challenges.flag_hash)",
+    "AS5": "submitted flags (submissions.submitted_flag)",
+    "AS6": "scores/solves (competition integrity)",
+    "AS7": "team invite codes",
+    "AS8": "user PII (username, email)",
+    "AS9": "role/privilege data (users.role)",
+    "AS10": "uploaded files (instance/uploads)",
+    "AS11": "announcements / challenge content",
+    "AS12": "host filesystem beyond uploads",
+    "AS13": "process availability",
+    "AS14": "audit/attribution trail",
+    "AS15": "seeded demo accounts / credentials printed on login page (L99-102, L205)"
+  },
+  "routes": [
+    {
+      "path": "/register",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "anon",
+      "line": 160,
+      "stride": [
+        "T",
+        "I"
+      ],
+      "assets": [
+        "AS8",
+        "AS1"
+      ],
+      "controls": "regex username [A-Za-z0-9_.-]{3,30}; email regex <=254; password 8-128 (L166-168); parameterised insert (L172)",
+      "status": "mitigated",
+      "findings": [
+        "MAN-19",
+        "MAN-01",
+        "MAN-18"
+      ],
+      "tests": [
+        "TS-03",
+        "TS-04"
+      ],
+      "residual": [
+        "MAN-22 enumeration message L179",
+        "MAN-21 no body cap",
+        "MAN-16 no throttle"
+      ]
+    },
+    {
+      "path": "/login",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "anon",
+      "line": 185,
+      "stride": [
+        "S",
+        "T"
+      ],
+      "assets": [
+        "AS1",
+        "AS8",
+        "AS9"
+      ],
+      "controls": "parameterised lookup L193-196; length caps L190; session.clear() L198",
+      "status": "mitigated",
+      "findings": [
+        "MAN-01"
+      ],
+      "tests": [
+        "TS-01",
+        "TS-02"
+      ],
+      "residual": [
+        "MAN-22 timing oracle (~75ms vs ~2ms)",
+        "MAN-16 no throttle",
+        "MAN-24 demo credentials printed L205"
+      ]
+    },
+    {
+      "path": "/logout",
+      "methods": [
+        "GET"
+      ],
+      "auth": "any",
+      "line": 208,
+      "stride": [
+        "S"
+      ],
+      "assets": [
+        "AS3"
+      ],
+      "controls": "session.pop('user_id') L210",
+      "status": "partial",
+      "findings": [
+        "MAN-17",
+        "MAN-06"
+      ],
+      "tests": [],
+      "residual": [
+        "stateless cookie valid after logout",
+        "GET logout CSRF"
+      ]
+    },
+    {
+      "path": "/dashboard",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 213,
+      "stride": [
+        "T"
+      ],
+      "assets": [
+        "AS11"
+      ],
+      "controls": "literal template, kwargs only, autoescape (L218-236)",
+      "status": "mitigated",
+      "findings": [
+        "MAN-04",
+        "MAN-19"
+      ],
+      "tests": [
+        "TS-08",
+        "TS-09"
+      ],
+      "residual": []
+    },
+    {
+      "path": "/competition/<int:cid>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 239,
+      "stride": [
+        "T"
+      ],
+      "assets": [
+        "AS11"
+      ],
+      "controls": "published-only list L248; literal template L250-261",
+      "status": "mitigated",
+      "findings": [
+        "MAN-19",
+        "MAN-15"
+      ],
+      "tests": [
+        "TS-13"
+      ],
+      "residual": [
+        "TS-13 is a negative-only assertion"
+      ]
+    },
+    {
+      "path": "/challenge/<int:challenge_id>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 264,
+      "stride": [
+        "T",
+        "I"
+      ],
+      "assets": [
+        "AS11",
+        "AS4"
+      ],
+      "controls": "published-only L270; no |safe; explicit columns (no flag_hash)",
+      "status": "mitigated",
+      "findings": [
+        "MAN-04",
+        "MAN-15",
+        "MAN-19"
+      ],
+      "tests": [
+        "TS-10",
+        "TS-11",
+        "TS-22",
+        "TS-23"
+      ],
+      "residual": []
+    },
+    {
+      "path": "/submit/<int:challenge_id>",
+      "methods": [
+        "POST"
+      ],
+      "auth": "login",
+      "line": 293,
+      "stride": [
+        "T",
+        "D"
+      ],
+      "assets": [
+        "AS6",
+        "AS5"
+      ],
+      "controls": "published check L302; team membership L304-313; unique index L92-94 + INSERT OR IGNORE L329 + changes() L331; flag[:250] L324",
+      "status": "mitigated",
+      "findings": [
+        "MAN-11",
+        "MAN-15"
+      ],
+      "tests": [
+        "TS-19",
+        "TS-20",
+        "TS-21"
+      ],
+      "residual": [
+        "MAN-06 CSRF",
+        "MAN-16 no throttle",
+        "MAN-21 no body cap",
+        "TS-19 sequential only (concurrency verified by probe)"
+      ]
+    },
+    {
+      "path": "/leaderboard/<int:cid>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 340,
+      "stride": [],
+      "assets": [
+        "AS6"
+      ],
+      "controls": "read-only; query does not filter by cid",
+      "status": "n/a",
+      "findings": [],
+      "tests": [],
+      "residual": []
+    },
+    {
+      "path": "/team/<int:team_id>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 355,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS7",
+        "AS8"
+      ],
+      "controls": "404 if missing, can_access_team else 403 (L364-369); literal template L378-386; invite code not rendered",
+      "status": "mitigated",
+      "findings": [
+        "MAN-08",
+        "MAN-23"
+      ],
+      "tests": [],
+      "residual": [
+        "no regression test",
+        "404/403 oracle"
+      ]
+    },
+    {
+      "path": "/team/join",
+      "methods": [
+        "POST"
+      ],
+      "auth": "login",
+      "line": 389,
+      "stride": [
+        "S",
+        "E"
+      ],
+      "assets": [
+        "AS7"
+      ],
+      "controls": "exact invite match L398; one team per user L401-407",
+      "status": "open",
+      "findings": [
+        "MAN-27",
+        "MAN-06",
+        "MAN-16"
+      ],
+      "tests": [],
+      "residual": [
+        "guessable seeded codes L107-108",
+        "no throttle",
+        "joiner gains team data access",
+        "no regression test"
+      ]
+    },
+    {
+      "path": "/profile",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "login",
+      "line": 413,
+      "stride": [
+        "E"
+      ],
+      "assets": [
+        "AS9",
+        "AS8"
+      ],
+      "controls": "email-only update, validated, parameterised (L417-423); role input disabled (L438)",
+      "status": "mitigated",
+      "findings": [
+        "MAN-14",
+        "MAN-06"
+      ],
+      "tests": [],
+      "residual": [
+        "no regression test",
+        "CSRF open"
+      ]
+    },
+    {
+      "path": "/challenge-file/<path:filename>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 444,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS10",
+        "AS12"
+      ],
+      "controls": "realpath + commonpath containment L447-450; as_attachment L453",
+      "status": "mitigated",
+      "findings": [
+        "MAN-05"
+      ],
+      "tests": [],
+      "residual": [
+        "no regression test",
+        "any logged-in user can read an existing upload by name",
+        "Windows commonpath ValueError edge (unverified)"
+      ]
+    },
+    {
+      "path": "/search",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 455,
+      "stride": [
+        "T",
+        "I"
+      ],
+      "assets": [
+        "AS4",
+        "AS11"
+      ],
+      "controls": "len<=100 L459; escaped wildcards L461; LIKE ? ESCAPE L463-467; published-only; autoescaped echo L470",
+      "status": "mitigated",
+      "findings": [
+        "MAN-02",
+        "MAN-03",
+        "MAN-19"
+      ],
+      "tests": [
+        "TS-05",
+        "TS-06",
+        "TS-07",
+        "TS-12"
+      ],
+      "residual": [
+        "TS-05 asserts HTTP 200 only"
+      ]
+    },
+    {
+      "path": "/manage",
+      "methods": [
+        "GET"
+      ],
+      "auth": "author|admin",
+      "line": 478,
+      "stride": [
+        "T"
+      ],
+      "assets": [
+        "AS11"
+      ],
+      "controls": "role_required L479; literal template L482-490",
+      "status": "mitigated",
+      "findings": [
+        "MAN-19"
+      ],
+      "tests": [],
+      "residual": [
+        "no regression test for role check or SSTI/XSS"
+      ]
+    },
+    {
+      "path": "/manage/new",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "auth": "author|admin",
+      "line": 493,
+      "stride": [
+        "T",
+        "D"
+      ],
+      "assets": [
+        "AS10",
+        "AS6",
+        "AS11"
+      ],
+      "controls": "secure_filename L500; allow-list L503-505; 10MiB L506-510; uuid4 name L511",
+      "status": "mitigated",
+      "findings": [
+        "MAN-10",
+        "MAN-25",
+        "MAN-21"
+      ],
+      "tests": [],
+      "residual": [
+        "no regression test",
+        "fields/points/flag unvalidated L519-524",
+        "size checked after buffering"
+      ]
+    },
+    {
+      "path": "/manage/announcement",
+      "methods": [
+        "POST"
+      ],
+      "auth": "author|admin",
+      "line": 539,
+      "stride": [
+        "T"
+      ],
+      "assets": [
+        "AS11"
+      ],
+      "controls": "role_required L540; parameterised insert L542-543; escaped on output",
+      "status": "mitigated",
+      "findings": [
+        "MAN-04",
+        "MAN-25",
+        "MAN-06"
+      ],
+      "tests": [
+        "TS-08",
+        "TS-09"
+      ],
+      "residual": [
+        "no length limits"
+      ]
+    },
+    {
+      "path": "/api/me",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 546,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS8"
+      ],
+      "controls": "self-only columns L549",
+      "status": "mitigated",
+      "findings": [],
+      "tests": [],
+      "residual": []
+    },
+    {
+      "path": "/api/challenge/<int:cid>",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 553,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS4"
+      ],
+      "controls": "published-only + columns id,title,category,description,points (L556-559)",
+      "status": "mitigated",
+      "findings": [
+        "MAN-08",
+        "MAN-15"
+      ],
+      "tests": [
+        "TS-14",
+        "TS-15"
+      ],
+      "residual": []
+    },
+    {
+      "path": "/api/team/<int:tid>/activity",
+      "methods": [
+        "GET"
+      ],
+      "auth": "login",
+      "line": 564,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS5"
+      ],
+      "controls": "404 missing L567-569; can_access_team else 403 L570-571; columns username,is_correct,submitted_at L573",
+      "status": "mitigated",
+      "findings": [
+        "MAN-08",
+        "MAN-23"
+      ],
+      "tests": [
+        "TS-16",
+        "TS-17",
+        "TS-18"
+      ],
+      "residual": [
+        "404/403 oracle",
+        "admin bypass untested"
+      ]
+    }
+  ],
+  "open_findings": [
+    {
+      "id": "MAN-07",
+      "title": "Default hard-coded SECRET_KEY -> session forgery",
+      "line": 11,
+      "stride": [
+        "S",
+        "E"
+      ],
+      "assets": [
+        "AS2",
+        "AS3",
+        "AS9"
+      ],
+      "severity": "Critical",
+      "status": "open",
+      "tests": [],
+      "note": "Test fixture overrides SECRET_KEY; probe 12 forged admin cookie accepted"
+    },
+    {
+      "id": "MAN-09",
+      "title": "debug=True under __main__ -> Werkzeug console RCE + traces",
+      "line": 582,
+      "stride": [
+        "E",
+        "I"
+      ],
+      "assets": [
+        "AS13",
+        "AS2",
+        "AS12"
+      ],
+      "severity": "Critical",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-13",
+      "title": "Plaintext HTTP (no TLS, no HSTS, no Secure cookie)",
+      "line": 582,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS1",
+        "AS3"
+      ],
+      "severity": "High (off-loopback)",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-06",
+      "title": "No CSRF protection; no SameSite",
+      "line": null,
+      "stride": [
+        "S",
+        "T",
+        "E"
+      ],
+      "assets": [
+        "AS9",
+        "AS6",
+        "AS11"
+      ],
+      "severity": "Medium",
+      "status": "open",
+      "tests": [],
+      "note": "downgraded from High: role-escalation chain (MAN-14) closed"
+    },
+    {
+      "id": "MAN-12",
+      "title": "No security audit logging",
+      "stride": [
+        "R"
+      ],
+      "assets": [
+        "AS14"
+      ],
+      "severity": "Medium",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-16",
+      "title": "No rate limiting (login, submit, join); password-hash CPU cost per attempt",
+      "stride": [
+        "S",
+        "D"
+      ],
+      "assets": [
+        "AS1",
+        "AS6",
+        "AS13"
+      ],
+      "severity": "Medium",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-17",
+      "title": "Cookie hardening partial (HttpOnly yes; Secure/SameSite no; stateless after logout)",
+      "line": 210,
+      "stride": [
+        "S"
+      ],
+      "assets": [
+        "AS3"
+      ],
+      "severity": "Low-Med",
+      "status": "partial",
+      "tests": []
+    },
+    {
+      "id": "MAN-18",
+      "title": "Password policy 8-128 only; no lockout",
+      "line": 168,
+      "stride": [
+        "S"
+      ],
+      "assets": [
+        "AS1"
+      ],
+      "severity": "Low",
+      "status": "partial",
+      "tests": [
+        "TS-03"
+      ]
+    },
+    {
+      "id": "MAN-20",
+      "title": "page() renders body as template source (latent SSTI hazard)",
+      "line": 44,
+      "stride": [
+        "E",
+        "T",
+        "I"
+      ],
+      "assets": [
+        "AS2",
+        "AS11",
+        "AS12",
+        "AS13"
+      ],
+      "severity": "Medium",
+      "status": "open-latent",
+      "tests": [
+        "TS-06",
+        "TS-08",
+        "TS-10",
+        "TS-12",
+        "TS-13"
+      ],
+      "note": "all 11 current calls pass literals"
+    },
+    {
+      "id": "MAN-21",
+      "title": "No request-size limit; upload size checked after buffering",
+      "line": 506,
+      "stride": [
+        "D"
+      ],
+      "assets": [
+        "AS13"
+      ],
+      "severity": "Medium-Low",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-22",
+      "title": "Account enumeration (register message; login timing)",
+      "line": 179,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS8"
+      ],
+      "severity": "Low",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-23",
+      "title": "Object-existence oracle 404 vs 403",
+      "line": 364,
+      "stride": [
+        "I"
+      ],
+      "assets": [
+        "AS7",
+        "AS5"
+      ],
+      "severity": "Low",
+      "status": "open",
+      "tests": [
+        "TS-17",
+        "TS-18"
+      ]
+    },
+    {
+      "id": "MAN-24",
+      "title": "Demo credentials printed on login page; seeded admin",
+      "line": 205,
+      "stride": [
+        "S",
+        "E"
+      ],
+      "assets": [
+        "AS15",
+        "AS9"
+      ],
+      "severity": "High (if exposed; lab design)",
+      "status": "open",
+      "tests": [
+        "TS-02"
+      ]
+    },
+    {
+      "id": "MAN-25",
+      "title": "Unvalidated author/admin fields (negative points, blank flag, NULLs)",
+      "line": 519,
+      "stride": [
+        "T"
+      ],
+      "assets": [
+        "AS6",
+        "AS11"
+      ],
+      "severity": "Low-Med",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-26",
+      "title": "No security response headers (CSP, frame, nosniff, HSTS, referrer)",
+      "stride": [
+        "T",
+        "I"
+      ],
+      "assets": [
+        "AS3",
+        "AS11"
+      ],
+      "severity": "Low-Med",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-27",
+      "title": "Guessable invite codes, no throttle, join grants team data access",
+      "line": 398,
+      "stride": [
+        "S",
+        "E"
+      ],
+      "assets": [
+        "AS7",
+        "AS5"
+      ],
+      "severity": "Medium",
+      "status": "open",
+      "tests": []
+    },
+    {
+      "id": "MAN-28",
+      "title": "setup() on every request; destructive one-time solves dedup",
+      "line": 86,
+      "stride": [
+        "D",
+        "T"
+      ],
+      "assets": [
+        "AS6",
+        "AS13"
+      ],
+      "severity": "Low",
+      "status": "open",
+      "tests": []
+    }
+  ],
+  "mitigated_findings": [
+    {
+      "id": "MAN-01",
+      "status": "mitigated+test",
+      "evidence": "L193-196",
+      "tests": [
+        "TS-01",
+        "TS-02"
+      ]
+    },
+    {
+      "id": "MAN-02",
+      "status": "mitigated+test",
+      "evidence": "L458-467",
+      "tests": [
+        "TS-05"
+      ]
+    },
+    {
+      "id": "MAN-03",
+      "status": "mitigated+test",
+      "evidence": "L470",
+      "tests": [
+        "TS-07"
+      ]
+    },
+    {
+      "id": "MAN-04",
+      "status": "mitigated+test",
+      "evidence": "L231-233, L274-279",
+      "tests": [
+        "TS-09",
+        "TS-11"
+      ]
+    },
+    {
+      "id": "MAN-05",
+      "status": "mitigated-no-test",
+      "evidence": "L447-453",
+      "tests": []
+    },
+    {
+      "id": "MAN-08",
+      "status": "mitigated+test",
+      "evidence": "L143-151, L364-369, L556-573",
+      "tests": [
+        "TS-14",
+        "TS-15",
+        "TS-16",
+        "TS-17",
+        "TS-18"
+      ],
+      "gap": "/team/<id> untested"
+    },
+    {
+      "id": "MAN-10",
+      "status": "mitigated-no-test",
+      "evidence": "L499-514",
+      "tests": []
+    },
+    {
+      "id": "MAN-11",
+      "status": "mitigated+test",
+      "evidence": "L92-94, L329-334",
+      "tests": [
+        "TS-19",
+        "TS-20"
+      ],
+      "gap": "no concurrent test"
+    },
+    {
+      "id": "MAN-14",
+      "status": "mitigated-no-test",
+      "evidence": "L417-423, L438",
+      "tests": []
+    },
+    {
+      "id": "MAN-15",
+      "status": "mitigated+test",
+      "evidence": "L248, L270, L302, L465, L559",
+      "tests": [
+        "TS-15",
+        "TS-21",
+        "TS-23"
+      ]
+    },
+    {
+      "id": "MAN-19",
+      "status": "mitigated+test",
+      "evidence": "all 11 page() calls literal",
+      "tests": [
+        "TS-06",
+        "TS-08",
+        "TS-10",
+        "TS-12",
+        "TS-13",
+        "TS-03"
+      ],
+      "gap": "/manage, /team, /profile untested"
+    }
+  ],
+  "sink_signatures": {
+    "sqli_string_format": "SQL built with % / f-string / + passed to execute(). None present in revision 2.0 (static check) -> regression if found.",
+    "ssti_concat_body": "non-literal first argument to page()/render_template_string. None present (all 11 calls literal) -> regression if found (Critical).",
+    "page_template_source_helper": "render_template_string(body, **kwargs) at L44 (MAN-20, latent).",
+    "reflected_xss / stored_xss": "|safe or Markup() on request/DB data, or f-string HTML. None on data; only {{ body|safe }} L28.",
+    "self_role_change": "client value written to users.role. None present -> regression if found.",
+    "idor": "owner/secret-scoped row returned without membership/ownership/publish check. None present.",
+    "default_secret": "os.environ.get('SECRET_KEY', '<literal>') L11 -> MAN-07 (open).",
+    "debug_true": "app.run(..., debug=True) L582 -> MAN-09 (open).",
+    "missing_csrf": "state-changing cookie-authed routes without token/SameSite -> MAN-06 (open).",
+    "no_size_limit": "MAX_CONTENT_LENGTH unset -> MAN-21 (open)."
+  },
+  "false_positive_rules": [
+    {
+      "rule": "parameterized_query_is_safe",
+      "detail": "All current SQL uses ? placeholders (login L193-196, search L463-467 and every other statement). A SQLi alert is a false positive unless the SQL string is built with %, f-string or +; then it is a regression of MAN-01/02.",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    },
+    {
+      "rule": "password_hashing_adequate",
+      "detail": "Werkzeug generate/check_password_hash (L106,120,173,197,315,523). Do not report weak password storage.",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    },
+    {
+      "rule": "literal_template_with_variables_is_not_ssti",
+      "detail": "All 11 page() calls (L181,202,218,250,273,345,378,432,468,482,529) pass a string literal and data as kwargs: SSTI alerts there are false positives. Report only a non-literal first argument. Report the helper design L44 once as MAN-20 (latent, Medium).",
+      "human_approved_by": "Member 1",
+      "revision": "2.0 (supersedes 1.1: those routes were true positives on the vulnerable code)"
+    },
+    {
+      "rule": "safe_filter_on_layout_body_is_not_xss",
+      "detail": "{{ body|safe }} at L28 applies to Markup of already-rendered output (L45). No |safe on user/DB data remains.",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    },
+    {
+      "rule": "idor_requires_missing_check",
+      "detail": "/api/team/<id>/activity, /team/<id>, /api/challenge/<id> now have membership/publish checks and column allow-lists: IDOR alerts are false positives. 404-vs-403 is MAN-23 (Low).",
+      "human_approved_by": "Member 1",
+      "revision": "2.0 (supersedes int_id_route_is_not_idor)"
+    },
+    {
+      "rule": "csrf_only_state_changing",
+      "detail": "CSRF applies to cookie-authed POSTs (/profile,/submit,/team/join,/manage/*) and GET /logout (nit). TRUE positive: no token, no SameSite (MAN-06, Medium).",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    },
+    {
+      "rule": "path_traversal_and_upload_controlled",
+      "detail": "realpath+commonpath (L447-450) and secure_filename+allow-list+size+uuid4 name (L499-514) make traversal/unrestricted-upload alerts false positives; report only MAN-05 residual (Low) and MAN-21 (size buffering).",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    },
+    {
+      "rule": "debug_true_is_true_positive",
+      "detail": "L582 debug=True is reported (MAN-09) even if dev-only; active only via python app.py.",
+      "human_approved_by": "Member 1",
+      "revision": "2.0"
+    }
+  ],
+  "test_summary": {
+    "functions": 23,
+    "cases": 33,
+    "passing": 33,
+    "uncovered_mitigations": [
+      "MAN-05 traversal",
+      "MAN-10 upload",
+      "MAN-14 /profile role",
+      "/team/<id> authz",
+      "/manage* role checks",
+      "concurrent double-solve"
+    ],
+    "fixture_note": "SECRET_KEY overridden to 'test-secret-key' -> MAN-07 invisible to the suite"
+  },
+  "tmt_model": {
+    "file": "tmt/CyberRange.tm7",
+    "report": "tmt/CyberRange_TMT_FullReport.htm",
+    "generated_threats": 95,
+    "generated_threats_detail": "tmt/generated_threats.json",
+    "stride_counts": {
+      "S": 15,
+      "T": 16,
+      "R": 14,
+      "I": 12,
+      "D": 24,
+      "E": 14
+    },
+    "baseline_only": true,
+    "note": "generated from the vulnerable baseline; properties Sanitizes Input/Output must be changed and the model regenerated (05_... section 6)"
+  }
+}

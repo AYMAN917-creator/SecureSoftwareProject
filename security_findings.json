@@ -1,0 +1,340 @@
+[
+  {
+    "id": "AGENT-001",
+    "title": "Predictable fallback Flask secret key",
+    "severity": "High",
+    "confidence": "High",
+    "affected_route_or_function": "app configuration / session handling",
+    "evidence": "SECRET_KEY is read from the environment with a hard-coded fallback value.",
+    "reproduction_steps": [
+      "Start the application without SECRET_KEY.",
+      "Decode or forge a Flask session using the public fallback secret."
+    ],
+    "expected_behavior": "A missing production secret prevents startup or uses a unique secret from a secret manager.",
+    "actual_behavior": "Every deployment without the environment variable shares the known fallback key.",
+    "impact": "Session forgery can permit account impersonation and privilege escalation.",
+    "stride": [
+      "Spoofing",
+      "Elevation of Privilege"
+    ],
+    "severity_rationale": "A leaked/predictable signing key compromises every session in the deployment.",
+    "remediation": "Require SECRET_KEY in production, use a high-entropy secret manager value, and fail closed when absent.",
+    "regression_test": "Start with no SECRET_KEY and assert production configuration fails; assert secure cookie/session behavior with a random key.",
+    "source_lines": [
+      11
+    ]
+  },
+  {
+    "id": "AGENT-002",
+    "title": "Debug mode enabled in executable application path",
+    "severity": "High",
+    "confidence": "High",
+    "affected_route_or_function": "__main__ / app.run",
+    "evidence": "The executable path calls app.run(..., debug=True).",
+    "reproduction_steps": [
+      "Run: python app.py",
+      "Trigger an unhandled exception and inspect the response/logging behavior."
+    ],
+    "expected_behavior": "Production execution disables debug mode and interactive traceback exposure.",
+    "actual_behavior": "Debug mode is explicitly enabled when the file is run directly.",
+    "impact": "Tracebacks and internal details may be disclosed; unsafe debugger exposure may enable code execution if reachable.",
+    "stride": [
+      "Information Disclosure",
+      "Elevation of Privilege"
+    ],
+    "severity_rationale": "Debug behavior is unsafe in any environment accidentally exposed beyond localhost.",
+    "remediation": "Set debug=False by default and control it only through a development-only environment setting; never expose the debugger publicly.",
+    "regression_test": "Run the production entry point and assert app.debug is False.",
+    "source_lines": [
+      582
+    ]
+  },
+  {
+    "id": "AGENT-003",
+    "title": "State-changing forms lack CSRF protection",
+    "severity": "Medium",
+    "confidence": "High",
+    "affected_route_or_function": "register, profile, join_team, submit, new_challenge, announcement",
+    "evidence": "Multiple POST routes use session authentication but there is no CSRF token validation or CSRF middleware.",
+    "reproduction_steps": [
+      "Log in as a victim.",
+      "Host an attacker page that auto-submits a POST to /profile, /team/join, or /submit/<id>.",
+      "Open it in the victim browser while the session cookie is present."
+    ],
+    "expected_behavior": "Cross-site state-changing requests are rejected without a valid per-session CSRF token.",
+    "actual_behavior": "The routes accept POST requests without a CSRF token.",
+    "impact": "An attacker can cause authenticated actions, alter profile data, join a team, submit flags, or create author content.",
+    "stride": [
+      "Tampering",
+      "Repudiation"
+    ],
+    "severity_rationale": "The attack requires a logged-in victim but is practical for browser-based attacks.",
+    "remediation": "Use Flask-WTF/CSRFProtect or equivalent tokens on every state-changing endpoint and validate Origin/Referer as defense in depth.",
+    "regression_test": "POST each protected route without a token and assert 400/403; POST with a valid token and assert success.",
+    "source_lines": [
+      293,
+      389
+    ]
+  },
+  {
+    "id": "AGENT-004",
+    "title": "Submitted flags are stored in plaintext",
+    "severity": "Medium",
+    "confidence": "High",
+    "affected_route_or_function": "submit",
+    "evidence": "The submitted flag is inserted directly into submissions.submitted_flag.",
+    "reproduction_steps": [
+      "Submit any flag to POST /submit/<challenge_id>.",
+      "Read the corresponding submissions row or call an endpoint with excessive database access."
+    ],
+    "expected_behavior": "Raw submitted flags are not retained; only a minimal audit result or a keyed digest is stored.",
+    "actual_behavior": "The raw value is persisted, truncated only to 250 characters.",
+    "impact": "Database compromise or privileged read access reveals player-submitted secrets and challenge-solving attempts.",
+    "stride": [
+      "Information Disclosure"
+    ],
+    "severity_rationale": "The data is sensitive and persistence increases blast radius after a database leak.",
+    "remediation": "Do not store the raw flag; store is_correct, timestamp, and optionally an HMAC/digest with strict access controls and retention limits.",
+    "regression_test": "Submit a known marker and assert it never appears in the submissions table or API response.",
+    "source_lines": [
+      59,
+      295,
+      296,
+      297,
+      298,
+      299,
+      300,
+      301,
+      302,
+      303,
+      304,
+      305,
+      306,
+      307,
+      308,
+      309,
+      310,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      317,
+      318,
+      319,
+      320,
+      321,
+      322,
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      329,
+      330,
+      331,
+      332,
+      333,
+      334,
+      335,
+      336,
+      337,
+      338
+    ]
+  },
+  {
+    "id": "AGENT-005",
+    "title": "Team invite codes are stored and compared as plaintext",
+    "severity": "Medium",
+    "confidence": "High",
+    "affected_route_or_function": "setup / join_team",
+    "evidence": "teams.invite_code is stored directly and compared directly with the submitted code.",
+    "reproduction_steps": [
+      "Obtain a database read or backup containing teams.invite_code.",
+      "POST /team/join with the recovered code and a team_id."
+    ],
+    "expected_behavior": "Invitation secrets are high-entropy, hashed at rest, scoped, expirable, and revocable.",
+    "actual_behavior": "A database reader can immediately use every stored invite code.",
+    "impact": "Unauthorized users can join teams and access team-scoped information.",
+    "stride": [
+      "Spoofing",
+      "Elevation of Privilege",
+      "Information Disclosure"
+    ],
+    "severity_rationale": "A database read becomes direct authorization bypass for team membership.",
+    "remediation": "Generate random invite tokens, store only a hash, add expiration/revocation and rate limits, and rotate demo credentials.",
+    "regression_test": "Assert the database does not contain the raw invite token and expired/revoked tokens are rejected.",
+    "source_lines": [
+      51,
+      393,
+      397,
+      398
+    ]
+  },
+  {
+    "id": "AGENT-006",
+    "title": "Upload validation relies on filename extension only",
+    "severity": "Medium",
+    "confidence": "High",
+    "affected_route_or_function": "new_challenge",
+    "evidence": "The upload checks the sanitized filename extension and size but does not verify MIME type or file contents.",
+    "reproduction_steps": [
+      "Upload a polyglot or executable-content file named with an allowed extension.",
+      "Download it through /challenge-file/<filename> and inspect the content/type."
+    ],
+    "expected_behavior": "Uploaded content is type-validated, stored outside executable/static paths, and scanned or safely transformed.",
+    "actual_behavior": "Any content with an allowed suffix is accepted and later served as a download.",
+    "impact": "Malicious files can reach other users, trigger client-side exploitation, or abuse downstream file processors.",
+    "stride": [
+      "Tampering",
+      "Information Disclosure"
+    ],
+    "severity_rationale": "The route is restricted to authors/admins, but a compromised author account can distribute malicious content.",
+    "remediation": "Validate magic bytes/MIME, enforce per-type parsers, scan uploads, set safe Content-Disposition/Content-Type, and isolate storage.",
+    "regression_test": "Upload mismatched-content files and assert rejection; verify accepted files are served with safe download headers.",
+    "source_lines": [
+      6,
+      495,
+      496,
+      497,
+      498,
+      499,
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530,
+      531,
+      532,
+      533,
+      534,
+      535,
+      536,
+      537
+    ]
+  },
+  {
+    "id": "AGENT-007",
+    "title": "Challenge file download does not enforce challenge publication/authorization",
+    "severity": "Medium",
+    "confidence": "Medium",
+    "affected_route_or_function": "challenge_file",
+    "evidence": "The handler authorizes any logged-in user and checks only that the resolved path exists; it does not map the file to a published challenge.",
+    "reproduction_steps": [
+      "Create or identify a file belonging to an unpublished challenge.",
+      "Authenticate as a normal player and request /challenge-file/<known-filename>."
+    ],
+    "expected_behavior": "Only files attached to published challenges visible to the requester are downloadable.",
+    "actual_behavior": "Any authenticated user who knows a stored filename can request it.",
+    "impact": "Unpublished challenge artifacts may be disclosed before release.",
+    "stride": [
+      "Information Disclosure"
+    ],
+    "severity_rationale": "UUID filenames reduce guessing but do not replace object-level authorization.",
+    "remediation": "Resolve filename to its challenge row and require is_published=1 plus the competition access policy before send_file.",
+    "regression_test": "Request an unpublished challenge file as a player and assert 404/403; request a published file and assert 200.",
+    "source_lines": [
+      444,
+      446,
+      447,
+      448,
+      449,
+      450,
+      451,
+      452,
+      453
+    ]
+  },
+  {
+    "id": "AGENT-008",
+    "title": "Leaderboard ignores the competition identifier",
+    "severity": "Low",
+    "confidence": "High",
+    "affected_route_or_function": "leaderboard",
+    "evidence": "The route accepts cid but the SQL query aggregates all teams and solves without filtering by competition.",
+    "reproduction_steps": [
+      "Create solves associated with challenges from two competitions.",
+      "Request /leaderboard/<first-competition-id> and compare it with the second competition."
+    ],
+    "expected_behavior": "A leaderboard contains only solves for the requested competition.",
+    "actual_behavior": "The score query aggregates every solve in the database.",
+    "impact": "Users see incorrect scores and information from unrelated competitions; business rules can be violated.",
+    "stride": [
+      "Information Disclosure",
+      "Tampering"
+    ],
+    "severity_rationale": "Primarily an integrity and confidentiality issue, but impact grows with multiple competitions.",
+    "remediation": "Join solves to challenges and filter challenges.competition_id = cid; verify the competition exists.",
+    "regression_test": "Seed two competitions with distinct solves and assert each leaderboard includes only its own scores.",
+    "source_lines": [
+      340,
+      342,
+      343,
+      344,
+      345,
+      346,
+      347,
+      348,
+      349,
+      350,
+      351,
+      352
+    ]
+  },
+  {
+    "id": "AGENT-010",
+    "title": "Logout is a state-changing GET request",
+    "severity": "Low",
+    "confidence": "High",
+    "affected_route_or_function": "logout",
+    "evidence": "/logout is exposed as a GET route and mutates the session.",
+    "reproduction_steps": [
+      "While logged in, embed an image or link pointing to /logout.",
+      "Load the attacker page and observe that the victim session is terminated."
+    ],
+    "expected_behavior": "State-changing session actions use POST and CSRF protection.",
+    "actual_behavior": "A cross-site GET can log a user out.",
+    "impact": "Forced logout and workflow disruption; may enable denial-of-service-style nuisance attacks.",
+    "stride": [
+      "Tampering",
+      "Denial of Service"
+    ],
+    "severity_rationale": "Impact is limited but the fix is simple and aligns with safe HTTP semantics.",
+    "remediation": "Change logout to POST, protect it with CSRF, and use a form/button instead of a GET link.",
+    "regression_test": "Assert GET /logout is rejected and CSRF-protected POST /logout clears the session.",
+    "source_lines": [
+      208,
+      209,
+      210,
+      211
+    ]
+  }
+]

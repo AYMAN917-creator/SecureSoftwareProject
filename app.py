@@ -1,7 +1,11 @@
-import os, sqlite3
+import os, re, sqlite3
+import uuid
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from markupsafe import Markup
+
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
@@ -26,7 +30,19 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 """
 
 def page(body, **kwargs):
-    return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))
+    # SECURITY CONTRACT: `body` is rendered as a Jinja template source
+    # (render_template_string), not inserted as plain text. It must
+    # ALWAYS be a static, hard-coded template string. Any value that
+    # came from a database row, a form field, or the querystring must
+    # be passed in via **kwargs and referenced with {{ }} / {% %} so
+    # Jinja's autoescaping can neutralize it. NEVER build `body` with
+    # f-strings/string-concatenation that splice in user-controlled
+    # text (even after markupsafe.escape()) — escape() only neutralizes
+    # HTML metacharacters, not Jinja delimiters like {{ }}, so
+    # concatenating escaped user input into `body` is still a
+    # server-side template injection (SSTI) vulnerability.
+    rendered_body = render_template_string(body, **kwargs)
+    return render_template_string(LAYOUT, body=Markup(rendered_body))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,
@@ -60,6 +76,24 @@ def close_db(exc):
 def setup():
     conn = db()
     conn.executescript(SCHEMA)
+    
+    index_exists = conn.execute("""
+        SELECT 1 FROM sqlite_master
+        WHERE type='index'
+        AND name='idx_solves_team_challenge'""").fetchone()
+
+    if not index_exists:
+        conn.execute("""
+            DELETE FROM solves
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM solves
+                GROUP BY team_id, challenge_id)""")
+        conn.execute("""
+            CREATE UNIQUE INDEX idx_solves_team_challenge
+            ON solves(team_id, challenge_id)""")
+        conn.commit()
+        
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         demo = [
             ("admin","admin@cyberrange.local","AdminPass!2026","admin"),
@@ -106,6 +140,16 @@ def role_required(*roles):
         return wrapper
     return deco
 
+def can_access_team(team_id):
+    user_id = session.get("user_id")
+    if not user_id:
+        return False
+    user = db().execute("SELECT role FROM users WHERE id=?",(user_id,)).fetchone()
+    if user and user["role"] == "admin":
+        return True
+    membership = db().execute("SELECT 1 FROM members WHERE team_id=? AND user_id=?",(team_id, user_id)).fetchone()
+    return membership is not None
+
 @app.before_request
 def initialize():
     setup()
@@ -116,19 +160,24 @@ def index(): return redirect("/dashboard" if session.get("user_id") else "/login
 @app.route("/register", methods=["GET","POST"])
 def register():
     if request.method == "POST":
-        username=request.form.get("username","").strip()
-        email=request.form.get("email","").strip()
-        password=request.form.get("password","")
-        if len(username)<3 or len(password)<8:
-            flash("Username or password does not meet requirements."); return redirect("/register")
+        username=request.form.get("username", "").strip()
+        email=request.form.get("email", "").strip().lower()
+        password=request.form.get("password", "")
+        valid_username = re.fullmatch(r"[A-Za-z0-9_.-]{3,30}", username)
+        valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+        if not valid_username or len(email)>254 or not valid_email or not 8<=len(password)<=128:
+            flash("Please provide a valid username, email, and password (8-128 characters).")
+            return redirect("/register")
         try:
             cur=db().execute("INSERT INTO users(username,email,password_hash) VALUES(?,?,?)",
                 (username,email,generate_password_hash(password)))
             db().commit()
             session["user_id"]=cur.lastrowid
             return redirect("/dashboard")
-        except Exception:
-            flash("Registration failed."); return redirect("/register")
+        except sqlite3.IntegrityError:
+            db().rollback()
+            flash("Username or email is already registered.")
+            return redirect("/register")
     return page("""<h1>Create player account</h1><form method=post>
       Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
       <button>Create account</button></form>""")
@@ -138,10 +187,15 @@ def login():
     if request.method=="POST":
         identity=request.form.get("identity","").strip()
         password=request.form.get("password","")
-        # Search by username or email.
-        sql = "SELECT * FROM users WHERE username = '%s' OR email = '%s'" % (identity, identity)
-        user=db().execute(sql).fetchone()
+        if len(identity)>254 or len(password)>128:
+            user = None
+        else:
+            user=db().execute(
+                "SELECT * FROM users WHERE username = ? OR email = ?",
+                (identity, identity)
+            ).fetchone()
         if user and check_password_hash(user["password_hash"],password):
+            session.clear()
             session["user_id"]=user["id"]; session["role"]=user["role"]
             return redirect("/dashboard")
         flash("Invalid credentials.")
@@ -161,49 +215,125 @@ def logout():
 def dashboard():
     comps=db().execute("SELECT * FROM competitions ORDER BY id DESC").fetchall()
     anns=db().execute("SELECT announcements.*,users.username author FROM announcements JOIN users ON users.id=announcements.author_id ORDER BY id DESC").fetchall()
-    body="<h1>CyberRange Operations Hub</h1><p>Welcome, "+str(session.get("user_id"))+"</p>"
-    for c in comps: body+=f"<div class=card><h2>{c['name']}</h2><p>{c['description']}</p><a href=/competition/{c['id']}>Open competition</a> <a href=/leaderboard/{c['id']}>Leaderboard</a></div>"
-    for a in anns: body+=f"<div class=card><h3>{a['title']}</h3><div>{a['body']}</div><small>By {a['author']}</small></div>"
-    return page(body)
+    return page("""
+        <h1>CyberRange Operations Hub</h1>
+        <p>Welcome, {{ user_id }}</p>
+        {% for c in comps %}
+        <div class=card>
+            <h2>{{ c.name }}</h2>
+            <p>{{ c.description }}</p>
+            <a href="/competition/{{ c.id }}">Open competition</a>
+            <a href="/leaderboard/{{ c.id }}">Leaderboard</a>
+        </div>
+        {% endfor %}
+        {% for a in anns %}
+        <div class=card>
+            <h3>{{ a.title }}</h3>
+            <div>{{ a.body }}</div>
+            <small>By {{ a.author }}</small>
+        </div>
+        {% endfor %}
+    """, user_id=session.get("user_id"), comps=comps, anns=anns)
+
 
 @app.route("/competition/<int:cid>")
 @login_required
 def competition(cid):
-    comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
-    if not comp: abort(404)
-    rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
-    body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
-    for c in rows:
-        body+=f"<div class=card><h3>{c['title']}</h3><p>{c['category']} · {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>"
-    return page(body)
+    comp = db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
+    if not comp:
+        abort(404)
+    rows = db().execute("""
+        SELECT id, title, category, description, points
+        FROM challenges
+        WHERE competition_id=? AND is_published=1
+    """, (cid,)).fetchall()
+    return page("""
+        <h1>{{ comp.name }}</h1>
+        <p>{{ comp.description }}</p>
+        {% for c in rows %}
+        <div class=card>
+            <h3>{{ c.title }}</h3>
+            <p>{{ c.category }} · {{ c.points }} points</p>
+            <p>{{ c.description }}</p>
+            <a href="/challenge/{{ c.id }}">Open challenge</a>
+        </div>
+        {% endfor %}
+    """, comp=comp, rows=rows)
+
 
 @app.route("/challenge/<int:challenge_id>")
 @login_required
 def challenge(challenge_id):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
-    if not c: abort(404)
-    return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
-      <div class=card>{{c.description|safe}}</div>
-      <details><summary>Hint</summary><p>{{c.hint}}</p></details>
-      {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
-      <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
+    c = db().execute("""
+        SELECT id, title, category, points, description, hint, file_name
+        FROM challenges
+        WHERE id=? AND is_published=1 """, (challenge_id,)).fetchone()
+    if not c:
+        abort(404)
+    return page("""
+        <h1>{{c.title}}</h1>
+        <p>{{c.category}} · {{c.points}} points</p>
+        <div class=card>{{c.description}}</div>
+        <details>
+            <summary>Hint</summary>
+            <p>{{c.hint}}</p>
+        </details>
+        {% if c.file_name %}
+            <a href="/challenge-file/{{c.file_name}}">
+                Download challenge file
+            </a>
+        {% endif %}
+        <form method=post action="/submit/{{c.id}}">
+            <label>Flag</label>
+            <input name=flag>
+            <button>Submit flag</button>
+        </form> """, c=c )
+
 
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
 def submit(challenge_id):
-    conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
-    if not c: abort(404)
-    team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
-    if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
-    flag=request.form.get("flag","").strip()
-    correct=check_password_hash(c["flag_hash"],flag)
-    conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)",
-                 (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
+    conn = db()
+    c = conn.execute("""
+        SELECT id, flag_hash, points, is_published
+        FROM challenges
+        WHERE id=?
+    """, (challenge_id,)).fetchone()
+    if not c or not c["is_published"]:
+        abort(404)
+    team = conn.execute("""
+        SELECT t.*
+        FROM teams t
+        JOIN members m ON m.team_id=t.id
+        WHERE m.user_id=?
+        LIMIT 1
+    """, (session["user_id"],)).fetchone()
+    if not team:
+        flash("Join a team first.")
+        return redirect(f"/challenge/{challenge_id}")
+    flag = request.form.get("flag", "").strip()
+    correct = check_password_hash(c["flag_hash"], flag)
+    conn.execute("""
+        INSERT INTO submissions(
+            user_id, team_id, challenge_id,
+            submitted_flag, is_correct )
+            VALUES(?, ?, ?, ?, ?)""", (
+        session["user_id"],
+        team["id"],
+        challenge_id,
+        flag[:250],
+        int(correct)
+    ))
     if correct:
-        conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
-                     (team["id"],challenge_id,c["points"]))
-        flash("Correct flag! Points added.")
-    else: flash("Incorrect flag.")
+        conn.execute("""
+            INSERT OR IGNORE INTO solves(team_id, challenge_id, points_awarded)VALUES(?, ?, ?)""" , 
+            (team["id"], challenge_id, c["points"]))
+        if conn.execute("SELECT changes()").fetchone()[0] == 1:
+            flash("Correct flag! Points added.")
+        else:
+            flash("Your team has already solved this challenge.")
+    else:
+        flash("Incorrect flag.")
     conn.commit()
     return redirect(f"/challenge/{challenge_id}")
 
@@ -212,80 +342,199 @@ def submit(challenge_id):
 def leaderboard(cid):
     rows=db().execute("""SELECT t.name,COALESCE(SUM(s.points_awarded),0) score FROM teams t
       LEFT JOIN solves s ON s.team_id=t.id GROUP BY t.id ORDER BY score DESC""").fetchall()
-    return page("<h1>Leaderboard</h1><table><tr><th>Team</th><th>Score</th></tr>"+
-                "".join(f"<tr><td>{r['name']}</td><td>{r['score']}</td></tr>" for r in rows)+"</table>")
+    return page("""
+        <h1>Leaderboard</h1>
+        <table><tr><th>Team</th><th>Score</th></tr>
+        {% for r in rows %}
+            <tr><td>{{ r.name }}</td><td>{{ r.score }}</td></tr>
+        {% endfor %}
+        </table>
+    """, rows=rows)
+
 
 @app.route("/team/<int:team_id>")
 @login_required
 def team_detail(team_id):
-    t=db().execute("SELECT * FROM teams WHERE id=?",(team_id,)).fetchone()
-    if not t: abort(404)
-    members=db().execute("SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?",(team_id,)).fetchall()
-    return page("<h1>Team: "+t["name"]+"</h1><ul>"+"".join(f"<li>{m['username']} — {m['member_role']}</li>" for m in members)+"</ul><a href=/api/team/"+str(team_id)+"/activity>Activity API</a>")
 
-@app.route("/team/join",methods=["POST"])
+    t = db().execute(
+        "SELECT * FROM teams WHERE id=?",
+        (team_id,)
+    ).fetchone()
+
+    if not t:
+        abort(404)
+
+    # Check team authorization
+    if not can_access_team(team_id):
+        abort(403)
+
+    members = db().execute("""
+        SELECT users.username, members.member_role
+        FROM members
+        JOIN users ON users.id=members.user_id
+        WHERE members.team_id=?
+    """, (team_id,)).fetchall()
+
+    return page("""
+        <h1>Team: {{ t.name }}</h1>
+        <ul>
+        {% for m in members %}
+            <li>{{ m.username }} — {{ m.member_role }}</li>
+        {% endfor %}
+        </ul>
+        <a href="/api/team/{{ team_id }}/activity">Activity API</a>
+    """, t=t, members=members, team_id=team_id)
+
+
+@app.route("/team/join", methods=["POST"])
 @login_required
 def join_team():
-    team_id=request.form.get("team_id",type=int); code=request.form.get("invite_code","")
-    t=db().execute("SELECT * FROM teams WHERE id=?",(team_id,)).fetchone()
-    if not t or t["invite_code"]!=code: flash("Invalid invite."); return redirect("/dashboard")
-    db().execute("INSERT OR IGNORE INTO members(team_id,user_id) VALUES(?,?)",(team_id,session["user_id"]))
-    db().commit(); return redirect(f"/team/{team_id}")
+    team_id = request.form.get("team_id", type=int)
+    code = request.form.get("invite_code", "").strip()
+    if not team_id or not code:
+        flash("Invalid invite.")
+        return redirect("/dashboard")
+    team = db().execute("SELECT id, invite_code FROM teams WHERE id=?", (team_id,)).fetchone()
+    if not team or team["invite_code"] != code:
+        flash("Invalid invite.")
+        return redirect("/dashboard")
+    current_membership = db().execute("SELECT team_id FROM members WHERE user_id=?", (session["user_id"],)).fetchone()
+    if current_membership:
+        if current_membership["team_id"] == team_id:
+            flash("You are already a member of this team.")
+            return redirect(f"/team/{team_id}")
+        flash("You are already a member of another team.")
+        return redirect("/dashboard")
+    db().execute("INSERT INTO members(team_id, user_id) VALUES(?, ?)",(team_id, session["user_id"]) )
+    db().commit()
+    flash("You joined the team successfully.")
+    return redirect(f"/team/{team_id}")
 
-@app.route("/profile",methods=["GET","POST"])
+@app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    if request.method=="POST":
-        role=request.form.get("role"); email=request.form.get("email","")
-        if role: db().execute("UPDATE users SET role=? WHERE id=?",(role,session["user_id"]))
-        db().execute("UPDATE users SET email=? WHERE id=?",(email,session["user_id"]))
-        db().commit(); flash("Profile updated."); return redirect("/profile")
-    u=db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
-    return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}">
-      <label>Role preference</label><input name=role value="{{u.role}}"><button>Save</button></form>""",u=u)
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+        if len(email) > 254 or not valid_email:
+            flash("Please provide a valid email address.")
+            return redirect("/profile")
+        try:
+            db().execute("UPDATE users SET email=? WHERE id=?",(email, session["user_id"]))
+            db().commit()
+        except sqlite3.IntegrityError:
+            db().rollback()
+            flash("That email is already in use.")
+            return redirect("/profile")
+        flash("Profile updated.")
+        return redirect("/profile")
+    u = db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
+    return page("""
+        <h1>Profile</h1>
+        <form method=post>
+            <label>Email</label>
+            <input name=email value="{{u.email}}">
+            <label>Role</label>
+            <input value="{{u.role}}" disabled>
+            <button>Save</button>
+        </form>
+    """, u=u)
+
 
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
-    path=os.path.join(app.config["UPLOAD_FOLDER"],filename)
-    if not os.path.exists(path): abort(404)
-    return send_file(path,as_attachment=True)
+    upload_folder = os.path.realpath(app.config["UPLOAD_FOLDER"])
+    path = os.path.realpath(os.path.join(upload_folder, filename))
+    if os.path.commonpath([upload_folder, path]) != upload_folder:
+        abort(403)
+    if not os.path.isfile(path):
+        abort(404)
+    return send_file(path, as_attachment=True)
 
 @app.route("/search")
 @login_required
 def search():
-    q=request.args.get("q","")
-    sql=f"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'"
-    rows=db().execute(sql).fetchall()
-    return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
-                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
+    q=request.args.get("q", "").strip()
+    if len(q)>100:
+        abort(400, description="Search query is too long")
+    escaped_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    search_term = f"%{escaped_q}%"
+    rows=db().execute(
+        "SELECT id,title,category,points FROM challenges "
+        "WHERE is_published=1 AND (title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\')",
+        (search_term, search_term)
+    ).fetchall()
+    return page("""
+        <h1>Search</h1>
+        <form><input name=q value="{{ q }}"><button>Search</button></form>
+        <ul>
+        {% for r in rows %}
+            <li><a href="/challenge/{{ r.id }}">{{ r.title }}</a></li>
+        {% endfor %}
+        </ul>
+    """, q=q, rows=rows)
 
 @app.route("/manage")
 @role_required("admin","author")
 def manage():
     rows=db().execute("SELECT * FROM challenges").fetchall()
-    return page("<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>"+
-                "".join(f"<li>{r['title']} · {r['points']} points</li>" for r in rows)+"</ul>")
+    return page("""
+        <h1>Challenge Management</h1>
+        <a href="/manage/new">New challenge</a>
+        <ul>
+        {% for r in rows %}
+            <li>{{ r.title }} · {{ r.points }} points</li>
+        {% endfor %}
+        </ul>
+    """, rows=rows)
 
-@app.route("/manage/new",methods=["GET","POST"])
-@role_required("admin","author")
+
+@app.route("/manage/new", methods=["GET", "POST"])
+@role_required("admin", "author")
 def new_challenge():
-    if request.method=="POST":
-        f=request.files.get("file"); filename=None
+    if request.method == "POST":
+        f = request.files.get("file")
+        filename = None
         if f and f.filename:
-            filename=f.filename
-            f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
-        db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
-          VALUES(1,?,?,?,?,?,?,?,1)""",
-          (request.form.get("title"),request.form.get("category"),request.form.get("description"),
-           request.form.get("points",100,type=int),generate_password_hash(request.form.get("flag","")),
-           request.form.get("hint"),filename))
-        db().commit(); return redirect("/manage")
+            safe_name = secure_filename(f.filename)
+            if not safe_name:
+                abort(400, description="Invalid filename")
+            allowed_extensions = {"txt", "pdf", "zip", "png","jpg", "jpeg", "pcap", "pcapng"}
+            ext = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+            if ext not in allowed_extensions: abort(400, description="File type not allowed")
+            f.stream.seek(0, os.SEEK_END)
+            file_size = f.stream.tell()
+            f.stream.seek(0)
+            if file_size > 10 * 1024 * 1024:
+                abort(413, description="File too large")
+            filename = f"{uuid.uuid4().hex}.{ext}"
+            upload_folder = app.config["UPLOAD_FOLDER"]
+            os.makedirs(upload_folder, exist_ok=True)
+            f.save(os.path.join(upload_folder, filename))
+        db().execute("""
+            INSERT INTO challenges(competition_id, title, category, description,
+            points, flag_hash, hint, file_name, is_published) VALUES (1, ?, ?, ?, ?, ?, ?, ?, 1)""", 
+            (
+            request.form.get("title"),
+            request.form.get("category"),
+            request.form.get("description"),
+            request.form.get("points", 100, type=int),
+            generate_password_hash(request.form.get("flag", "")),
+            request.form.get("hint"),
+            filename))
+        
+        db().commit()
+        return redirect("/manage")
     return page("""<h1>New challenge</h1><form method=post enctype=multipart/form-data>
-      <label>Title</label><input name=title><label>Category</label><input name=category>
-      <label>Description</label><textarea name=description></textarea><label>Points</label><input name=points type=number>
-      <label>Flag</label><input name=flag><label>Hint</label><textarea name=hint></textarea>
-      <label>Challenge file</label><input name=file type=file><button>Create</button></form>""")
+      <label>Title</label><input name=title>
+      <label>Category</label><input name=category>
+      <label>Description</label><textarea name=description></textarea>
+      <label>Points</label><input name=points type=number>
+      <label>Flag</label><input name=flag>
+      <label>Hint</label><textarea name=hint></textarea>
+      <label>Challenge file</label><input name=file type=file>
+      <button>Create</button></form>""")
 
 @app.route("/manage/announcement",methods=["POST"])
 @role_required("admin","author")
@@ -297,22 +546,35 @@ def announcement():
 @app.route("/api/me")
 @login_required
 def api_me():
-    u=db().execute("SELECT id,username,email,role FROM users WHERE id=?",(session["user_id"],)).fetchone()
+    u=db().execute("SELECT id,username,email,role FROM users WHERE id=?", (session["user_id"],)).fetchone()
     return jsonify(dict(u))
+
 
 @app.route("/api/challenge/<int:cid>")
 @login_required
 def api_challenge(cid):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(cid,)).fetchone()
-    if not c: abort(404)
+    c = db().execute("""
+        SELECT id, title, category, description, points
+        FROM challenges
+        WHERE id=? AND is_published=1 """, (cid,)).fetchone()
+    if not c:
+        abort(404)
     return jsonify(dict(c))
 
 @app.route("/api/team/<int:tid>/activity")
 @login_required
 def api_team_activity(tid):
-    rows=db().execute("""SELECT submissions.id,users.username,submissions.submitted_flag,
-      submissions.is_correct,submissions.submitted_at FROM submissions JOIN users
-      ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
+    team = db().execute("SELECT id FROM teams WHERE id=?", (tid,)).fetchone()
+    if not team:
+        abort(404)
+    if not can_access_team(tid):
+        abort(403)
+    rows = db().execute("""
+        SELECT users.username , submissions.is_correct , submissions.submitted_at
+        FROM submissions
+        JOIN users ON users.id = submissions.user_id
+        WHERE submissions.team_id = ?
+        ORDER BY submissions.id DESC """, (tid,)).fetchall()
     return jsonify([dict(r) for r in rows])
 
 if __name__=="__main__":
