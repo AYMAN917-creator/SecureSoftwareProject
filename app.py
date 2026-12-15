@@ -64,6 +64,14 @@ def close_db(exc):
 def setup():
     conn = db()
     conn.executescript(SCHEMA)
+
+    index_exists = conn.execute("""
+        SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_solves_team_challenge'
+    """).fetchone()
+    if not index_exists:
+        conn.execute("""DELETE FROM solves WHERE id NOT IN (SELECT MIN(id) FROM solves GROUP BY team_id, challenge_id)""")
+        conn.execute("CREATE UNIQUE INDEX idx_solves_team_challenge ON solves(team_id, challenge_id)")
+        conn.commit()
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         demo = [
             ("admin","admin@cyberrange.local","AdminPass!2026","admin"),
@@ -241,19 +249,24 @@ def challenge(challenge_id):
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
 def submit(challenge_id):
-    conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
+    conn = db()
+    c = conn.execute("SELECT * FROM challenges WHERE id=?", (challenge_id,)).fetchone()
     if not c: abort(404)
-    team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
-    if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
-    flag=request.form.get("flag","").strip()
-    correct=check_password_hash(c["flag_hash"],flag)
-    conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)",
-                 (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
+    team = conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1", (session["user_id"],)).fetchone()
+    if not team:
+        flash("Join a team first.")
+        return redirect(f"/challenge/{challenge_id}")
+    flag = request.form.get("flag", "").strip()
+    correct = check_password_hash(c["flag_hash"], flag)
+    conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)", (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
     if correct:
-        conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
-                     (team["id"],challenge_id,c["points"]))
-        flash("Correct flag! Points added.")
-    else: flash("Incorrect flag.")
+        conn.execute("INSERT OR IGNORE INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)", (team["id"],challenge_id,c["points"]))
+        if conn.execute("SELECT changes()").fetchone()[0] == 1:
+            flash("Correct flag! Points added.")
+        else:
+            flash("Your team has already solved this challenge.")
+    else:
+        flash("Incorrect flag.")
     conn.commit()
     return redirect(f"/challenge/{challenge_id}")
 
