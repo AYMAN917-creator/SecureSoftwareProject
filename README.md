@@ -1,9 +1,27 @@
 # SecureSoftwareProject — CyberRange CTF
 
-Academic security-review repository. This initial commit deliberately starts from the vulnerable `old_app.py` application snapshot so each identified remediation can be introduced in its own reviewable branch and pull request.
+Flask application used for the Secure Software Development final project.
 
-**Do not deploy this baseline.** The vulnerable `app.py` is retained only to demonstrate before/after changes for the assignment. Merge the remediation PRs in this order, using merge commits: MAN-01 → MAN-02 → MAN-03 → MAN-04 → MAN-05 → MAN-08 → MAN-10 → MAN-11 → MAN-14 → MAN-15 → MAN-19. The final PR ends at the supplied remediated `app.py`.
+- `app.py` is the current remediated application after the MAN-19 pull request.
+- `docs/baseline/old_app.py` preserves the vulnerable baseline for before/after comparison. Do not deploy it.
+- `test_security.py` contains the supplied security regression suite; `tests/` contains the finding-specific tests added with the remediation branches.
+- `.github/workflows/tests.yml` runs `pytest -q` on every push and pull request.
+- `security_report.md` and `security_agent.py` are project artifacts; automated output is not a substitute for manual validation.
 
-The original vulnerable source is preserved at `docs/baseline/old_app.py`. The GitHub Actions workflow runs `pytest -q` on every push and pull request. The `scripts/` directory contains GitHub CLI helpers for creating the prepared Issues and sequential PRs.
+## Local setup
 
-The supplied threat model still records open or partially mitigated findings (including CSRF, default secret key, debug mode, plaintext transport, rate limiting, session hardening, request-size limits and missing security headers). This academic lab is not production-ready.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+pytest -q
+python app.py
+```
+
+Open `http://127.0.0.1:5000`. The app uses a local SQLite database under `instance/`.
+
+## Security status
+
+The supplied threat model marks MAN-01, MAN-02, MAN-03, MAN-04, MAN-05, MAN-08, MAN-10, MAN-11, MAN-14, MAN-15 and MAN-19 as mitigated in the current `app.py`. Findings MAN-05, MAN-10 and MAN-14 did not originally have regression tests; tests were added in their dedicated branches. Other findings remain open or partially mitigated, including CSRF, the default Flask secret, debug mode, plaintext transport, rate limiting, session-cookie hardening, latent template-source risk, request body limits and missing security headers. This academic lab is not production-ready.
+
+See [`docs/github/REMEDIATION_WORKFLOW.md`](docs/github/REMEDIATION_WORKFLOW.md) for the Issue/branch/PR sequence and review requirements.

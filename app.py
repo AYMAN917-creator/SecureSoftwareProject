@@ -1,11 +1,11 @@
-import os, sqlite3
-import re
-from werkzeug.utils import secure_filename
+import os, re, sqlite3
 import uuid
-from markupsafe import Markup
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from markupsafe import Markup
+
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
@@ -30,6 +30,17 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 """
 
 def page(body, **kwargs):
+    # SECURITY CONTRACT: `body` is rendered as a Jinja template source
+    # (render_template_string), not inserted as plain text. It must
+    # ALWAYS be a static, hard-coded template string. Any value that
+    # came from a database row, a form field, or the querystring must
+    # be passed in via **kwargs and referenced with {{ }} / {% %} so
+    # Jinja's autoescaping can neutralize it. NEVER build `body` with
+    # f-strings/string-concatenation that splice in user-controlled
+    # text (even after markupsafe.escape()) — escape() only neutralizes
+    # HTML metacharacters, not Jinja delimiters like {{ }}, so
+    # concatenating escaped user input into `body` is still a
+    # server-side template injection (SSTI) vulnerability.
     rendered_body = render_template_string(body, **kwargs)
     return render_template_string(LAYOUT, body=Markup(rendered_body))
 
@@ -65,14 +76,24 @@ def close_db(exc):
 def setup():
     conn = db()
     conn.executescript(SCHEMA)
-
+    
     index_exists = conn.execute("""
-        SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_solves_team_challenge'
-    """).fetchone()
+        SELECT 1 FROM sqlite_master
+        WHERE type='index'
+        AND name='idx_solves_team_challenge'""").fetchone()
+
     if not index_exists:
-        conn.execute("""DELETE FROM solves WHERE id NOT IN (SELECT MIN(id) FROM solves GROUP BY team_id, challenge_id)""")
-        conn.execute("CREATE UNIQUE INDEX idx_solves_team_challenge ON solves(team_id, challenge_id)")
+        conn.execute("""
+            DELETE FROM solves
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM solves
+                GROUP BY team_id, challenge_id)""")
+        conn.execute("""
+            CREATE UNIQUE INDEX idx_solves_team_challenge
+            ON solves(team_id, challenge_id)""")
         conn.commit()
+        
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         demo = [
             ("admin","admin@cyberrange.local","AdminPass!2026","admin"),
@@ -129,7 +150,6 @@ def can_access_team(team_id):
     membership = db().execute("SELECT 1 FROM members WHERE team_id=? AND user_id=?",(team_id, user_id)).fetchone()
     return membership is not None
 
-
 @app.before_request
 def initialize():
     setup()
@@ -140,19 +160,24 @@ def index(): return redirect("/dashboard" if session.get("user_id") else "/login
 @app.route("/register", methods=["GET","POST"])
 def register():
     if request.method == "POST":
-        username=request.form.get("username","").strip()
-        email=request.form.get("email","").strip()
-        password=request.form.get("password","")
-        if len(username)<3 or len(password)<8:
-            flash("Username or password does not meet requirements."); return redirect("/register")
+        username=request.form.get("username", "").strip()
+        email=request.form.get("email", "").strip().lower()
+        password=request.form.get("password", "")
+        valid_username = re.fullmatch(r"[A-Za-z0-9_.-]{3,30}", username)
+        valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+        if not valid_username or len(email)>254 or not valid_email or not 8<=len(password)<=128:
+            flash("Please provide a valid username, email, and password (8-128 characters).")
+            return redirect("/register")
         try:
             cur=db().execute("INSERT INTO users(username,email,password_hash) VALUES(?,?,?)",
                 (username,email,generate_password_hash(password)))
             db().commit()
             session["user_id"]=cur.lastrowid
             return redirect("/dashboard")
-        except Exception:
-            flash("Registration failed."); return redirect("/register")
+        except sqlite3.IntegrityError:
+            db().rollback()
+            flash("Username or email is already registered.")
+            return redirect("/register")
     return page("""<h1>Create player account</h1><form method=post>
       Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
       <button>Create account</button></form>""")
@@ -210,6 +235,7 @@ def dashboard():
         {% endfor %}
     """, user_id=session.get("user_id"), comps=comps, anns=anns)
 
+
 @app.route("/competition/<int:cid>")
 @login_required
 def competition(cid):
@@ -233,6 +259,7 @@ def competition(cid):
         </div>
         {% endfor %}
     """, comp=comp, rows=rows)
+
 
 @app.route("/challenge/<int:challenge_id>")
 @login_required
@@ -261,6 +288,7 @@ def challenge(challenge_id):
             <input name=flag>
             <button>Submit flag</button>
         </form> """, c=c )
+
 
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
@@ -314,18 +342,49 @@ def submit(challenge_id):
 def leaderboard(cid):
     rows=db().execute("""SELECT t.name,COALESCE(SUM(s.points_awarded),0) score FROM teams t
       LEFT JOIN solves s ON s.team_id=t.id GROUP BY t.id ORDER BY score DESC""").fetchall()
-    return page("<h1>Leaderboard</h1><table><tr><th>Team</th><th>Score</th></tr>"+
-                "".join(f"<tr><td>{r['name']}</td><td>{r['score']}</td></tr>" for r in rows)+"</table>")
+    return page("""
+        <h1>Leaderboard</h1>
+        <table><tr><th>Team</th><th>Score</th></tr>
+        {% for r in rows %}
+            <tr><td>{{ r.name }}</td><td>{{ r.score }}</td></tr>
+        {% endfor %}
+        </table>
+    """, rows=rows)
+
 
 @app.route("/team/<int:team_id>")
 @login_required
 def team_detail(team_id):
-    t=db().execute("SELECT * FROM teams WHERE id=?", (team_id,)).fetchone()
-    if not t: abort(404)
-    if not can_access_team(team_id): abort(403)
-    members=db().execute("SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?",(team_id,)).fetchall()
-    # MAN-19 will replace this legacy string-built page with a static template.
-    return page("<h1>Team: "+t["name"]+"</h1><ul>"+"".join(f"<li>{m['username']} — {m['member_role']}</li>" for m in members)+"</ul><a href=/api/team/"+str(team_id)+"/activity>Activity API</a>")
+
+    t = db().execute(
+        "SELECT * FROM teams WHERE id=?",
+        (team_id,)
+    ).fetchone()
+
+    if not t:
+        abort(404)
+
+    # Check team authorization
+    if not can_access_team(team_id):
+        abort(403)
+
+    members = db().execute("""
+        SELECT users.username, members.member_role
+        FROM members
+        JOIN users ON users.id=members.user_id
+        WHERE members.team_id=?
+    """, (team_id,)).fetchall()
+
+    return page("""
+        <h1>Team: {{ t.name }}</h1>
+        <ul>
+        {% for m in members %}
+            <li>{{ m.username }} — {{ m.member_role }}</li>
+        {% endfor %}
+        </ul>
+        <a href="/api/team/{{ team_id }}/activity">Activity API</a>
+    """, t=t, members=members, team_id=team_id)
+
 
 @app.route("/team/join", methods=["POST"])
 @login_required
@@ -381,6 +440,7 @@ def profile():
         </form>
     """, u=u)
 
+
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
@@ -419,8 +479,16 @@ def search():
 @role_required("admin","author")
 def manage():
     rows=db().execute("SELECT * FROM challenges").fetchall()
-    return page("<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>"+
-                "".join(f"<li>{r['title']} · {r['points']} points</li>" for r in rows)+"</ul>")
+    return page("""
+        <h1>Challenge Management</h1>
+        <a href="/manage/new">New challenge</a>
+        <ul>
+        {% for r in rows %}
+            <li>{{ r.title }} · {{ r.points }} points</li>
+        {% endfor %}
+        </ul>
+    """, rows=rows)
+
 
 @app.route("/manage/new", methods=["GET", "POST"])
 @role_required("admin", "author")
@@ -478,8 +546,9 @@ def announcement():
 @app.route("/api/me")
 @login_required
 def api_me():
-    u=db().execute("SELECT id,username,email,role FROM users WHERE id=?",(session["user_id"],)).fetchone()
+    u=db().execute("SELECT id,username,email,role FROM users WHERE id=?", (session["user_id"],)).fetchone()
     return jsonify(dict(u))
+
 
 @app.route("/api/challenge/<int:cid>")
 @login_required
