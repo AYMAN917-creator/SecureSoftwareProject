@@ -1,4 +1,5 @@
 import os, sqlite3
+from markupsafe import Markup
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -26,7 +27,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 """
 
 def page(body, **kwargs):
-    return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))
+    rendered_body = render_template_string(body, **kwargs)
+    return render_template_string(LAYOUT, body=Markup(rendered_body))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,
@@ -265,11 +267,19 @@ def search():
     escaped_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     search_term = f"%{escaped_q}%"
     rows=db().execute(
-        "SELECT id,title,category,points FROM challenges WHERE title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\'",
+        "SELECT id,title,category,points FROM challenges "
+        "WHERE (title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\')",
         (search_term, search_term)
     ).fetchall()
-    body = "<h1>Search</h1><form><input name=q value='" + q + "'><button>Search</button></form><ul>" + "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows) + "</ul>"
-    return page(body)
+    return page("""
+        <h1>Search</h1>
+        <form><input name=q value="{{ q }}"><button>Search</button></form>
+        <ul>
+        {% for r in rows %}
+            <li><a href="/challenge/{{ r.id }}">{{ r.title }}</a></li>
+        {% endfor %}
+        </ul>
+    """, q=q, rows=rows)
 
 @app.route("/manage")
 @role_required("admin","author")
