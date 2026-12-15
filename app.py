@@ -259,11 +259,17 @@ def challenge_file(filename):
 @app.route("/search")
 @login_required
 def search():
-    q=request.args.get("q","")
-    sql=f"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'"
-    rows=db().execute(sql).fetchall()
-    return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
-                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
+    q=request.args.get("q", "").strip()
+    if len(q)>100:
+        abort(400, description="Search query is too long")
+    escaped_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    search_term = f"%{escaped_q}%"
+    rows=db().execute(
+        "SELECT id,title,category,points FROM challenges WHERE title LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\'",
+        (search_term, search_term)
+    ).fetchall()
+    body = "<h1>Search</h1><form><input name=q value='" + q + "'><button>Search</button></form><ul>" + "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows) + "</ul>"
+    return page(body)
 
 @app.route("/manage")
 @role_required("admin","author")
