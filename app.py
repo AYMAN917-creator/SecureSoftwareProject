@@ -1,4 +1,5 @@
 import os, sqlite3
+import re
 from werkzeug.utils import secure_filename
 import uuid
 from markupsafe import Markup
@@ -312,17 +313,35 @@ def join_team():
     flash("You joined the team successfully.")
     return redirect(f"/team/{team_id}")
 
-@app.route("/profile",methods=["GET","POST"])
+@app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    if request.method=="POST":
-        role=request.form.get("role"); email=request.form.get("email","")
-        if role: db().execute("UPDATE users SET role=? WHERE id=?",(role,session["user_id"]))
-        db().execute("UPDATE users SET email=? WHERE id=?",(email,session["user_id"]))
-        db().commit(); flash("Profile updated."); return redirect("/profile")
-    u=db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
-    return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}">
-      <label>Role preference</label><input name=role value="{{u.role}}"><button>Save</button></form>""",u=u)
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+        if len(email) > 254 or not valid_email:
+            flash("Please provide a valid email address.")
+            return redirect("/profile")
+        try:
+            db().execute("UPDATE users SET email=? WHERE id=?",(email, session["user_id"]))
+            db().commit()
+        except sqlite3.IntegrityError:
+            db().rollback()
+            flash("That email is already in use.")
+            return redirect("/profile")
+        flash("Profile updated.")
+        return redirect("/profile")
+    u = db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
+    return page("""
+        <h1>Profile</h1>
+        <form method=post>
+            <label>Email</label>
+            <input name=email value="{{u.email}}">
+            <label>Role</label>
+            <input value="{{u.role}}" disabled>
+            <button>Save</button>
+        </form>
+    """, u=u)
 
 @app.route("/challenge-file/<path:filename>")
 @login_required
