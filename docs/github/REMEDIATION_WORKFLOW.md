@@ -76,3 +76,19 @@ Open PRs in the order listed in the matrix. Run `scripts/create_pr.ps1 -Finding 
 ## Unresolved findings
 
 The threat model still marks other findings open or partial (for example MAN-06 CSRF, MAN-07 default secret key, MAN-09 debug mode, MAN-13 plaintext transport, MAN-16 rate limiting, MAN-17 cookie/session hardening, MAN-20 latent template-source risk, MAN-21 request body limits, MAN-22 account enumeration, MAN-26 security headers and MAN-27 invite-code strength). Do not describe the project as fully secure or production-ready.
+
+## GitHub Issue references
+
+| Finding | Issue |
+|---|---:|
+| MAN-01 | #1 |
+| MAN-02 | #2 |
+| MAN-03 | #3 |
+| MAN-04 | #4 |
+| MAN-05 | #5 |
+| MAN-08 | #6 |
+| MAN-10 | #7 |
+| MAN-11 | #8 |
+| MAN-14 | #9 |
+| MAN-15 | #10 |
+| MAN-19 | #11 |
